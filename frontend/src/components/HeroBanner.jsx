@@ -1,25 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
 const HeroBanner = ({ onListenClick, onAboutClick }) => {
-  const images = ['/background.jpg', '/background5.jpg', '/background12.jpg'];
-  const [currentBg, setCurrentBg] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentBg((prev) => (prev + 1) % images.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
-
   return (
     <div style={{
       position: 'relative',
       minHeight: '85vh',
       marginTop: '60px',
-      backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.75)), url('${images[currentBg]}')`,
+      backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.75)), url('/background.jpg')`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
-      transition: 'background-image 1s ease-in-out',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'center',
