@@ -30,9 +30,12 @@ const Footer = ({ onNavClick }) => {
       }}>
         {/* Col 1 */}
         <div>
-          <h2 style={{ fontSize: '1.8rem', fontWeight: '800', marginBottom: '16px' }}>
-            ELGON <span style={{ color: 'var(--color-light)' }}>RADIO</span>
-          </h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+            <img src="/elgon-radio-logo.png" alt="Elgon Radio 95.4 FM Logo" style={{ height: '48px', width: '48px', borderRadius: '50%', objectFit: 'cover' }} />
+            <h2 style={{ fontSize: '1.8rem', fontWeight: '800', margin: 0 }}>
+              ELGON <span style={{ color: 'var(--color-light)' }}>RADIO</span>
+            </h2>
+          </div>
           <p style={{ fontSize: '0.95rem', lineHeight: '1.7', color: '#f1f5f9' }}>
             Elgon Radio Kapchorwa is a leading radio station delivering news, entertainment, and community content across the Elgon region. With years of dedication, a passionate team, and engaging programming, we are committed to informing, entertaining, and inspiring our listeners.
           </p>
