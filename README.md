@@ -1,9 +1,9 @@
-# 📻 KINGOO RADIO (Elgon Radio Kapchorwa)
+# 📻 Elgon Radio Kapchorwa
 
 > **"We Inform To Inspire"** — The Leading Voice of the Elgon Region  
 > Broadcasting on **95.4 FM** | **101.5 FM** | **102.3 FM** | **98.7 FM**
 
-A modern full-stack web application built with **React (Vite)** on the frontend and **Node.js (Express) + PostgreSQL Database** on the backend, delivering live streaming radio, DJ mixes, interactive programme schedules, presenter bios, local news bulletins, entertainment gossip, listener feedback, and contact management.
+A modern full-stack web application built with **React (Vite)** on the frontend and **Node.js (Express) + PostgreSQL Database** on the backend, delivering live streaming radio, DJ mixes, interactive programme schedules, presenter bios, local news bulletins, listener feedback, and contact management.
 
 ---
 
@@ -51,10 +51,9 @@ npm run db:init
   - News times (English & Kupsabiny bulletins).
   - Special cultural broadcasts (*Kalenjin Show by Biyonjo Michael*).
 - **🎙️ Team & Presenters Roster**:
-  - Profiles and biographies for all 11 station staff members, presenters, news anchors, and station management.
-- **📰 News & Gossip Hub**:
-  - Station frequency expansions and community news bulletins.
-  - Celebrity gossip scoop feed with expandable story cards.
+  - Profiles and biographies for all station staff members, presenters, news anchors, and station management.
+- **📰 News & Updates Hub**:
+  - Station frequency expansions, sports highlights, regional skilling initiatives, and community news bulletins.
   - Floating promotional contest banner (*"Win Big with Elgon Radio"*).
 - **💬 Listener Feedback & Testimonials**:
   - Interactive feedback submission form posting directly to PostgreSQL (`testimonials` table).
@@ -70,7 +69,7 @@ npm run db:init
 ## 📁 Project Structure
 
 ```
-KINGOO RADIO/
+elgonradio/
 ├── backend/                  # Node.js + Express REST API Server
 │   ├── db/                   # PostgreSQL Database Layer
 │   │   ├── index.js          # pg.Pool connection wrapper
@@ -92,8 +91,6 @@ KINGOO RADIO/
 │   ├── index.html            # HTML document template
 │   ├── vite.config.js        # Vite build config & backend API proxy
 │   └── package.json          # React 18, Vite dependencies
-│
-└── legacy_site_backup.html   # Consolidated reference file for pre-migration static HTML
 ```
 
 ---
@@ -155,7 +152,6 @@ npm run dev
 | `GET` | `/api/programmes` | Daily shows, news times, and special shows |
 | `GET` | `/api/team` | List of presenters & station team members |
 | `GET` | `/api/news` | News articles & station updates |
-| `GET` | `/api/gossip` | Celebrity gossip scoop feed |
 | `GET` | `/api/mixes` | DJ Mixes & download links |
 | `GET` | `/api/testimonials` | Listener quotes & submitted testimonials |
 | `POST` | `/api/feedback` | Insert listener feedback into PostgreSQL `testimonials` table |

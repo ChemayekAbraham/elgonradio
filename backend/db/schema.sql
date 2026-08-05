@@ -1,4 +1,4 @@
--- SQL Schema for Elgon Radio Kapchorwa (KINGOO RADIO)
+-- SQL Schema for Elgon Radio Kapchorwa
 
 CREATE TABLE IF NOT EXISTS programmes (
     id VARCHAR(50) PRIMARY KEY,

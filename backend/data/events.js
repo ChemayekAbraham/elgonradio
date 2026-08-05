@@ -7,7 +7,7 @@ module.exports = [
     image: 'background12.jpg',
     summary: 'The biggest music festival in Sebei sub-region featuring top Ugandan artists, DJ Erico, and live radio broadcasting.',
     ticketPrice: 'UGX 20,000 / VIP UGX 50,000',
-    details: 'Join Kingoo Radio 95.4 FM live at Kapchorwa Boma Grounds for an unforgettable night of high-energy music, cultural dance, food stalls, and live celebrity performances. Gates open at 2:00 PM.',
+    details: 'Join Elgon Radio 95.4 FM live at Kapchorwa Boma Grounds for an unforgettable night of high-energy music, cultural dance, food stalls, and live celebrity performances. Gates open at 2:00 PM.',
     category: 'upcoming'
   },
   {

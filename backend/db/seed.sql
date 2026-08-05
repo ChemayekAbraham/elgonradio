@@ -1,4 +1,4 @@
--- Seed Data for Elgon Radio Kapchorwa (KINGOO RADIO)
+-- Seed Data for Elgon Radio Kapchorwa
 
 -- Insert Programmes
 INSERT INTO programmes (id, title, host_name, time_slot, summary, image_url, details, category) VALUES
@@ -62,7 +62,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Insert Events
 INSERT INTO events (id, title, event_date, venue, image_url, summary, ticket_price, details, category) VALUES
-('elgon-fest-2025', 'Elgon Mega Music & Cultural Fest 2025', 'August 24, 2025 • 4:00 PM', 'Kapchorwa Boma Grounds, Kapchorwa', 'background12.jpg', 'The biggest music festival in Sebei sub-region featuring top Ugandan artists, DJ Erico, and live radio broadcasting.', 'UGX 20,000 / VIP UGX 50,000', 'Join Kingoo Radio 95.4 FM live at Kapchorwa Boma Grounds for an unforgettable night of high-energy music, cultural dance, food stalls, and live celebrity performances. Gates open at 2:00 PM.', 'upcoming'),
+('elgon-fest-2025', 'Elgon Mega Music & Cultural Fest 2025', 'August 24, 2025 • 4:00 PM', 'Kapchorwa Boma Grounds, Kapchorwa', 'background12.jpg', 'The biggest music festival in Sebei sub-region featuring top Ugandan artists, DJ Erico, and live radio broadcasting.', 'UGX 20,000 / VIP UGX 50,000', 'Join Elgon Radio 95.4 FM live at Kapchorwa Boma Grounds for an unforgettable night of high-energy music, cultural dance, food stalls, and live celebrity performances. Gates open at 2:00 PM.', 'upcoming'),
 ('night-breez-party', 'The Night Breez Beach Party & Jam', 'September 12, 2025 • 8:00 PM', 'Sipi Falls Resort Gardens', 'background15.jpg', 'Unwind with Isaac Xtra and DJ Shirley Beats live at the scenic Sipi Falls with bonfires, acoustic jams, and chill vibes.', 'UGX 15,000', 'Experience late-night radio live with Isaac Xtra! Bonfire session, live acoustic sets, BBQ, and special listener shoutouts under the stars at Sipi Falls Resort Gardens.', 'upcoming'),
 ('kalenjin-cultural-night', 'Kalenjin Cultural Heritage & Talent Night', 'October 03, 2025 • 6:00 PM', 'Elgon Palace Hotel Hall, Kapchorwa', 'banner.webp', 'Celebrating Kalenjin roots with Biyonjo Michael, traditional music, storytelling, and youth talent search.', 'Free Entry', 'Biyonjo Michael hosts the annual Kalenjin Cultural Night. Showcasing traditional instruments, folklore, local poetry, and crowning the 2025 Elgon Youth Cultural Ambassador.', 'upcoming')
 ON CONFLICT (id) DO NOTHING;
