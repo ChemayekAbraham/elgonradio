@@ -31,7 +31,7 @@ const Footer = ({ onNavClick }) => {
         {/* Col 1 */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-            <img src="/elgon-radio-logo.png" alt="Elgon Radio 95.4 FM Logo" style={{ height: '48px', width: '48px', borderRadius: '50%', objectFit: 'cover' }} />
+            <img src="/elgon-radio-logo.jpg" alt="Elgon Radio 95.4 FM Logo" style={{ height: '52px', width: '52px', borderRadius: '50%', objectFit: 'contain', border: '2px solid var(--accent-gold)' }} />
             <h2 style={{ fontSize: '1.8rem', fontWeight: '800', margin: 0 }}>
               ELGON <span style={{ color: 'var(--color-light)' }}>RADIO</span>
             </h2>

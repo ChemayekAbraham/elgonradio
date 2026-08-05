@@ -39,17 +39,22 @@ const Navbar = ({ activeTab, setActiveTab, onOpenContact }) => {
         onClick={() => handleNavClick('home')}
         style={{
           cursor: 'pointer',
-          padding: '2px 8px',
-          borderRadius: 'var(--radius-sm)',
           display: 'flex',
           alignItems: 'center',
-          gap: '10px'
+          gap: '12px'
         }}
       >
         <img 
-          src="/elgon-radio-logo.png" 
+          src="/elgon-radio-logo.jpg" 
           alt="Elgon Radio 95.4 FM Logo" 
-          style={{ height: '42px', width: '42px', borderRadius: '50%', objectFit: 'cover' }} 
+          style={{ 
+            height: '52px', 
+            width: '52px', 
+            borderRadius: '50%', 
+            objectFit: 'contain',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            border: '2px solid var(--color-red)'
+          }} 
         />
         <h1 style={{ fontSize: '1.35rem', fontWeight: '800', color: 'var(--color-red)', margin: 0, letterSpacing: '-0.5px' }}>
           ELGON <span style={{ color: 'var(--color-dark)' }}>RADIO</span>
