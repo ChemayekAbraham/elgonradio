@@ -1,0 +1,96 @@
+<?xml version="1.0"?>
+<icecast>
+
+  <!-- Server info -->
+  <location>Kapchorwa, Uganda</location>
+  <admin>admin@elgonradio.ug</admin>
+
+  <!-- ── Resource limits ─────────────────────────────────── -->
+  <limits>
+    <clients>${ICECAST_MAX_CLIENTS}</clients>
+    <sources>10</sources>
+    <threadpool>5</threadpool>
+    <queue-size>524288</queue-size>
+    <client-timeout>30</client-timeout>
+    <header-timeout>15</header-timeout>
+    <source-timeout>10</source-timeout>
+    <burst-on-connect>1</burst-on-connect>
+    <burst-size>65536</burst-size>
+  </limits>
+
+  <!-- ── Authentication ─────────────────────────────────── -->
+  <authentication>
+    <!-- Password broadcasters (Mixxx/BUTT) use when connecting directly to Icecast -->
+    <source-password>${ICECAST_SOURCE_PASSWORD}</source-password>
+    <!-- Password for relay connections -->
+    <relay-password>${ICECAST_RELAY_PASSWORD}</relay-password>
+    <!-- Admin interface credentials -->
+    <admin-user>admin</admin-user>
+    <admin-password>${ICECAST_ADMIN_PASSWORD}</admin-password>
+  </authentication>
+
+  <!-- ── Network ────────────────────────────────────────── -->
+  <hostname>${ICECAST_HOSTNAME}</hostname>
+
+  <listen-socket>
+    <port>8000</port>
+  </listen-socket>
+
+  <!-- ── Mount Points ───────────────────────────────────── -->
+
+  <!-- MAIN LIVE STREAM — listeners connect to this mount -->
+  <mount type="normal">
+    <mount-name>/elgon-radio</mount-name>
+    <stream-name>Elgon Radio 95.4 FM</stream-name>
+    <stream-description>We Inform To Inspire — Kapchorwa, Uganda</stream-description>
+    <stream-url>http://elgonradio.ug</stream-url>
+    <genre>Various / Talk / Music</genre>
+    <bitrate>128</bitrate>
+    <type>audio/mpeg</type>
+    <public>1</public>
+    <charset>UTF-8</charset>
+    <max-listeners>500</max-listeners>
+    <!-- When live DJ disconnects, seamlessly redirect to Auto-DJ -->
+    <fallback-mount>/autodj</fallback-mount>
+    <fallback-override>1</fallback-override>
+  </mount>
+
+  <!-- AUTO-DJ FALLBACK — Liquidsoap feeds this mount when no live DJ -->
+  <mount type="normal">
+    <mount-name>/autodj</mount-name>
+    <stream-name>Elgon Radio Auto-DJ</stream-name>
+    <stream-description>Keeping you entertained while we prepare the next show</stream-description>
+    <genre>Various</genre>
+    <bitrate>128</bitrate>
+    <type>audio/mpeg</type>
+    <!-- Hidden from public directory listing -->
+    <hidden>1</hidden>
+    <max-listeners>500</max-listeners>
+  </mount>
+
+  <!-- ── File serving (admin UI, status pages) ──────────── -->
+  <fileserve>1</fileserve>
+
+  <paths>
+    <basedir>/usr/share/icecast2</basedir>
+    <logdir>/var/log/icecast2</logdir>
+    <webroot>/usr/share/icecast2/web</webroot>
+    <adminroot>/usr/share/icecast2/admin</adminroot>
+    <alias source="/" destination="/status.xsl"/>
+  </paths>
+
+  <!-- ── Logging ────────────────────────────────────────── -->
+  <logging>
+    <accesslog>access.log</accesslog>
+    <errorlog>error.log</errorlog>
+    <loglevel>3</loglevel>
+    <logsize>10000</logsize>
+    <logarchive>1</logarchive>
+  </logging>
+
+  <!-- ── Security ───────────────────────────────────────── -->
+  <security>
+    <chroot>0</chroot>
+  </security>
+
+</icecast>

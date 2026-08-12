@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { useScrollAnimation } from '../hooks/useScrollAnimation';
 
 const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const testimonialCardRef = useScrollAnimation('animate__backInLeft');
 
   useEffect(() => {
     if (!testimonials || testimonials.length === 0) return;
@@ -184,7 +186,10 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
             </h3>
 
             {testimonials && testimonials.length > 0 && (
-              <div style={{
+              <div
+                ref={testimonialCardRef}
+                className="motion-card"
+                style={{
                 backgroundColor: 'var(--color-light)',
                 borderRadius: 'var(--radius-md)',
                 padding: '30px',

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { useScrollAnimationAll } from '../hooks/useScrollAnimation';
 
 const NewsSection = ({ newsArticles }) => {
   const [expandedId, setExpandedId] = useState(null);
+  const cardGridRef = useScrollAnimationAll('.motion-card', 'animate__backInLeft');
 
   if (!newsArticles) return null;
 
@@ -31,9 +33,9 @@ const NewsSection = ({ newsArticles }) => {
           </p>
         </div>
 
-        <div style={{
+        <div ref={cardGridRef} className="card-grid-2col" style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(2, 1fr)',
           gap: '24px'
         }}>
           {newsArticles.map((article) => (

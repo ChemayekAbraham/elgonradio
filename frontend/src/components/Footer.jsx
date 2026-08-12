@@ -36,8 +36,8 @@ const Footer = ({ onNavClick }) => {
               ELGON <span style={{ color: 'var(--color-light)' }}>RADIO</span>
             </h2>
           </div>
-          <p style={{ fontSize: '0.95rem', lineHeight: '1.7', color: '#f1f5f9' }}>
-            Elgon Radio Kapchorwa is a leading radio station delivering news, entertainment, and community content across the Elgon region. With years of dedication, a passionate team, and engaging programming, we are committed to informing, entertaining, and inspiring our listeners.
+          <p style={{ fontSize: '0.92rem', lineHeight: '1.7', color: '#f1f5f9' }}>
+            Elgon Radio 95.4 FM (Elgon FM) is a licensed private independent commercial radio station (UCC Reg No. 125005, Est. 2009) delivering 70% Kupsabiny programming, balanced news, and quality entertainment across 14 districts in eastern Uganda.
           </p>
         </div>
 
@@ -47,7 +47,7 @@ const Footer = ({ onNavClick }) => {
             Quick Navigation
           </h3>
           <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {['home', 'listen', 'programmes', 'team', 'news', 'feedback'].map((tab) => (
+            {['home', 'about', 'listen', 'programmes', 'team', 'news', 'feedback'].map((tab) => (
               <li key={tab}>
                 <button
                   onClick={() => onNavClick(tab)}
@@ -61,7 +61,7 @@ const Footer = ({ onNavClick }) => {
                     textTransform: 'capitalize'
                   }}
                 >
-                  › {tab === 'listen' ? 'Listen Live' : tab}
+                  › {tab === 'listen' ? 'Listen Live' : tab === 'about' ? 'About Us' : tab}
                 </button>
               </li>
             ))}
@@ -71,13 +71,14 @@ const Footer = ({ onNavClick }) => {
         {/* Col 3 */}
         <div>
           <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '16px', color: 'var(--accent-gold)' }}>
-            Contact Info
+            Official Contact Info
           </h3>
-          <p style={{ fontSize: '0.9rem', lineHeight: '1.8', color: '#f1f5f9' }}>
-            <strong>Location:</strong> Kapchorwa Town, P.O. Box 123, Kapchorwa, Uganda<br />
-            <strong>Phone:</strong> +256 123 456 789<br />
-            <strong>Email:</strong> info@elgonradio.ug<br />
-            <strong>Frequencies:</strong> 95.4 FM | 101.5 FM | 102.3 FM | 98.7 FM
+          <p style={{ fontSize: '0.88rem', lineHeight: '1.8', color: '#f1f5f9' }}>
+            <strong>Location:</strong> Masha Road, Senior Quarters, Central Division, Kapchorwa Municipality; P.O. Box 11 Kapchorwa<br />
+            <strong>Station Manager (Mr. Barashaki Roger):</strong> +256 776 042 121 / +256 701 371 616<br />
+            <strong>Director (Mr. Pkweshek Victor):</strong> +256 776 425 664<br />
+            <strong>Official Email:</strong> elgonradio@gmail.com<br />
+            <strong>Frequency:</strong> 95.4 FM (Elgon FM)
           </p>
         </div>
       </div>
@@ -93,7 +94,7 @@ const Footer = ({ onNavClick }) => {
         fontSize: '0.88rem',
         color: '#e2e8f0'
       }}>
-        <p>© 2026 Elgon Radio Kapchorwa. All rights reserved.</p>
+        <p>© 2026 Elgon Radio 95.4 FM Kapchorwa. All rights reserved. (UCC Reg No: 125005)</p>
         <p style={{ marginTop: '6px' }}>
           Design & Development by <strong>DJ SHIRLEY BEATS</strong>
         </p>

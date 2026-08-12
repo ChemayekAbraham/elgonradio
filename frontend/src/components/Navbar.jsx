@@ -5,6 +5,7 @@ const Navbar = ({ activeTab, setActiveTab, onOpenContact }) => {
 
   const navItems = [
     { id: 'home', label: 'Home' },
+    { id: 'about', label: 'About Us' },
     { id: 'listen', label: 'Listen Now' },
     { id: 'programmes', label: 'Programmes' },
     { id: 'team', label: 'Team' },

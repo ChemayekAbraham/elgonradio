@@ -15,7 +15,7 @@ module.exports = {
       host: "Barashaki Roger's",
       time: "7:00 AM - 10:00 AM Daily",
       summary: "Your morning companion with music, discussions, and community insights.",
-      image: "breakfast.webp",
+      image: "barashaki-rogers-new.jpg",
       details: "Broadcast from 7:00 AM to 10:00 AM, the Elgon Breakfast Show with Barashaki Roger's keeps you informed and entertained. Enjoy a mix of music, local news, and engaging conversations to fuel your morning."
     },
     {
@@ -60,19 +60,19 @@ module.exports = {
       host: "Isaac Xtra",
       time: "9:00 PM - Midnight Daily",
       summary: "Late-night vibes with soothing music and engaging conversations.",
-      image: "bright.webp",
+      image: "isaac-xtra-new.jpg",
       details: "Aired from 9:00 PM to Midnight, The Night Breez by Isaac Xtra is your late-night companion, featuring relaxing music, heartfelt discussions, and listener call-ins to wind down your day."
     }
   ],
   newsTimes: [
     {
       id: "news-english-8pm",
-      title: "English News with Zipporah Njeri",
-      anchor: "Zipporah Njeri",
+      title: "English News with Zipporah Jerry",
+      anchor: "Zipporah Jerry",
       time: "8:00 PM Daily",
       summary: "Stay updated with the latest news in English.",
-      image: "news.png",
-      details: "Aired at 8:00 PM, English News with Zipporah Njeri delivers the latest local and international news to keep you informed."
+      image: "zipporah-jerry.jpg",
+      details: "Aired at 8:00 PM, English News with Zipporah Jerry delivers the latest local and international news to keep you informed."
     },
     {
       id: "news-kupsabiny-10pm",
@@ -85,21 +85,21 @@ module.exports = {
     },
     {
       id: "news-midday-2pm",
-      title: "Midday News with Zipporah Njeri",
-      anchor: "Zipporah Njeri",
+      title: "Midday News with Zipporah Jerry",
+      anchor: "Zipporah Jerry",
       time: "2:00 PM Daily",
       summary: "Midday news updates to keep you informed.",
-      image: "njeri.webp",
-      details: "Aired at 2:00 PM, News with Zipporah Njeri brings you the latest updates during your afternoon break."
+      image: "zipporah-jerry.jpg",
+      details: "Aired at 2:00 PM, News with Zipporah Jerry brings you the latest updates during your afternoon break."
     },
     {
       id: "news-kupsabiny-6pm",
-      title: "Kupsabiny News with Zipporah Njeri",
-      anchor: "Zipporah Njeri",
+      title: "Kupsabiny News with Zipporah Jerry",
+      anchor: "Zipporah Jerry",
       time: "6:00 PM Daily",
       summary: "Evening news in Kupsabiny for the Elgon community.",
-      image: "njeri.webp",
-      details: "Broadcast at 6:00 PM, Kupsabiny News with Zipporah Njeri keeps the local community updated with news in the Kupsabiny language."
+      image: "zipporah-jerry.jpg",
+      details: "Broadcast at 6:00 PM, Kupsabiny News with Zipporah Jerry keeps the local community updated with news in the Kupsabiny language."
     }
   ],
   specialShows: [
@@ -109,7 +109,7 @@ module.exports = {
       host: "Biyonjo Michael",
       time: "Fridays 4:00 PM - 7:00 PM",
       summary: "Celebrating Kalenjin culture with music, stories, and discussions.",
-      image: "michael.webp",
+      image: "biyonjo-michael-new.jpg",
       details: "Aired every Friday, the Kalenjin Show by Biyonjo Michael highlights the rich culture of the Kalenjin community through music, storytelling, and engaging conversations."
     }
   ]

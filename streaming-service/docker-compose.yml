@@ -1,0 +1,62 @@
+version: '3.8'
+
+# ─────────────────────────────────────────────────────────────────
+#  Elgon Radio Streaming Service
+#  docker compose up -d
+# ─────────────────────────────────────────────────────────────────
+#
+#  Audio pipeline:
+#    DJ (BUTT/Mixxx) → Liquidsoap (port 8001) → Icecast (port 8000) → Listeners
+#
+#  Public stream URL:  http://localhost:8000/elgon-radio
+#  Admin panel:        http://localhost:8000/admin (login: admin)
+# ─────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Icecast2: audio distribution server ──────────────────────
+  icecast:
+    image: infiniteproject/icecast:latest
+    container_name: elgon-icecast
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount our pre-built config (passwords already substituted)
+      - ./icecast/icecast.xml:/etc/icecast2/icecast.xml:ro
+      - ./logs/icecast:/var/log/icecast2
+    networks:
+      - streaming
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:8000/status-json.xsl || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── Liquidsoap: Auto-DJ + fallback ───────────────────────────
+  liquidsoap:
+    image: savonet/liquidsoap:v2.3.3
+    container_name: elgon-liquidsoap
+    restart: unless-stopped
+    depends_on:
+      icecast:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+    environment:
+      ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD}
+      ICECAST_HOST: icecast
+      ICECAST_PORT: "8000"
+      LIQUIDSOAP_PASSWORD: ${LIQUIDSOAP_PASSWORD}
+    volumes:
+      - ./liquidsoap/autodj.liq:/etc/liquidsoap/autodj.liq:ro
+      - ./music:/music:ro
+      - ./jingles:/jingles:ro
+    command: ["/etc/liquidsoap/autodj.liq"]
+    networks:
+      - streaming
+
+networks:
+  streaming:
+    driver: bridge

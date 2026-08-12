@@ -1,6 +1,8 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const multer = require('multer');
+const fs = require('fs');
 require('dotenv').config();
 
 const db = require('./db');
@@ -19,11 +21,60 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
+// ── Photo upload config (saves directly to frontend/public/) ──
+const PUBLIC_DIR = path.join(__dirname, '..', 'frontend', 'public');
+const photoStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, PUBLIC_DIR),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
+    const name = `presenter-${Date.now()}${ext}`;
+    cb(null, name);
+  },
+});
+const uploadPhoto = multer({
+  storage: photoStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) cb(null, true);
+    else cb(new Error('Only image files are allowed'));
+  },
+});
+
+// POST /api/upload/photo — upload a presenter photo
+app.post('/api/upload/photo', uploadPhoto.single('photo'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+  res.json({ success: true, filename: req.file.filename, url: `/${req.file.filename}` });
+});
+
+
 // In-memory fallback arrays for submissions when DB is offline
 const inMemoryFeedback = [];
 const inMemoryContact = [];
 const inMemorySubmissions = [];
 const inMemorySubscribers = [];
+const inMemoryStaffAccounts = [
+  {
+    id: 1,
+    name: "DJ Shirley Beats",
+    email: "shirley@elgonradio.ug",
+    password: "password123",
+    role: "Station Manager & Lead Producer",
+    status: "approved",
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 2,
+    name: "Barashaki Roger's",
+    email: "rogers@elgonradio.ug",
+    password: "password123",
+    role: "Presenter, Elgon Breakfast Show",
+    status: "approved",
+    created_at: new Date().toISOString()
+  }
+];
+
+// In-memory MFA code store: email -> { code, expiresAt }
+const mfaStore = new Map();
 
 // Static asset serving for images
 app.use('/assets', express.static(path.join(__dirname, '../')));
@@ -263,7 +314,712 @@ app.post('/api/subscribe', async (req, res) => {
   res.json({ success: true, message: 'Welcome to the Hype-Mail VIP club!' });
 });
 
+// --- Staff Auth & Verification Endpoints ---
+
+// Staff Account Registration (Starts as 'pending')
+app.post('/api/auth/register-staff', async (req, res) => {
+  const { name, email, password, role } = req.body;
+  if (!name || !email || !password) {
+    return res.status(400).json({ success: false, error: 'Name, email, and password are required.' });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+
+  if (db.isDbConnected()) {
+    try {
+      const existing = await db.query('SELECT * FROM staff_accounts WHERE email = $1', [normalizedEmail]);
+      if (existing.rows.length > 0) {
+        return res.status(400).json({ success: false, error: 'An account with this email already exists.' });
+      }
+      const result = await db.query(
+        'INSERT INTO staff_accounts (name, email, password, role, status) VALUES ($1, $2, $3, $4, $5) RETURNING id, name, email, role, status',
+        [name, normalizedEmail, password, role || 'Presenter', 'pending']
+      );
+      return res.json({
+        success: true,
+        message: 'Registration submitted! Your account is pending email verification by the station admin.',
+        user: result.rows[0]
+      });
+    } catch (err) {
+      console.error("DB error registering staff:", err.message);
+    }
+  }
+
+  const existingMem = inMemoryStaffAccounts.find(s => s.email.toLowerCase() === normalizedEmail);
+  if (existingMem) {
+    return res.status(400).json({ success: false, error: 'An account with this email already exists.' });
+  }
+
+  const newStaff = {
+    id: Date.now(),
+    name,
+    email: normalizedEmail,
+    password,
+    role: role || 'Presenter',
+    status: 'pending',
+    created_at: new Date().toISOString()
+  };
+  inMemoryStaffAccounts.push(newStaff);
+  res.json({
+    success: true,
+    message: 'Registration submitted! Your account is pending email verification by the station admin.',
+    user: newStaff
+  });
+});
+
+// Staff Account Login (Checks email, password, and status === 'approved')
+// STEP 1: Validate email + password → generate & return MFA code
+app.post('/api/auth/login-staff', async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ success: false, error: 'Email and password are required.' });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  let user = null;
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query('SELECT * FROM staff_accounts WHERE email = $1', [normalizedEmail]);
+      if (result.rows.length > 0) user = result.rows[0];
+    } catch (err) {
+      console.error('DB error in login-staff:', err.message);
+    }
+  }
+
+  if (!user) {
+    user = inMemoryStaffAccounts.find(s => s.email.toLowerCase() === normalizedEmail);
+  }
+
+  if (!user || user.password !== password) {
+    return res.status(401).json({ success: false, error: 'Invalid email or password.' });
+  }
+
+  // Password correct — generate 6-digit OTP (5-minute expiry)
+  const mfaCode = String(Math.floor(100000 + Math.random() * 900000));
+  mfaStore.set(normalizedEmail, { code: mfaCode, expiresAt: Date.now() + 5 * 60 * 1000 });
+  console.log(`[MFA] Code for ${normalizedEmail}: ${mfaCode}`);
+
+  return res.json({
+    success: true,
+    requiresMFA: true,
+    email: normalizedEmail,
+    mfaCode, // returned for demo display on frontend
+    message: `Security code generated for ${normalizedEmail}`
+  });
+});
+
+// STEP 2: Verify MFA code → role check → return user session
+app.post('/api/auth/mfa-verify', async (req, res) => {
+  const { email, code } = req.body;
+  if (!email || !code) {
+    return res.status(400).json({ success: false, error: 'Email and MFA code are required.' });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const entry = mfaStore.get(normalizedEmail);
+
+  if (!entry) {
+    return res.status(401).json({ success: false, error: 'No MFA session found. Please start login again.' });
+  }
+  if (Date.now() > entry.expiresAt) {
+    mfaStore.delete(normalizedEmail);
+    return res.status(401).json({ success: false, error: 'Security code has expired. Please login again.' });
+  }
+  if (entry.code !== code.trim()) {
+    return res.status(401).json({ success: false, error: 'Invalid security code. Please check and try again.' });
+  }
+
+  // Code verified — clear it
+  mfaStore.delete(normalizedEmail);
+
+  // Fetch user for role verification
+  let user = null;
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query('SELECT * FROM staff_accounts WHERE email = $1', [normalizedEmail]);
+      if (result.rows.length > 0) user = result.rows[0];
+    } catch (err) {
+      console.error('DB error in mfa-verify:', err.message);
+    }
+  }
+  if (!user) {
+    user = inMemoryStaffAccounts.find(s => s.email.toLowerCase() === normalizedEmail);
+  }
+  if (!user) {
+    return res.status(404).json({ success: false, error: 'User account not found.' });
+  }
+
+  // Role verification
+  if (user.status === 'pending') {
+    return res.status(403).json({ success: false, error: 'Your account is pending approval by the station admin.' });
+  }
+  if (user.status === 'suspended') {
+    return res.status(403).json({ success: false, error: 'Your account has been suspended by station management.' });
+  }
+  if (user.status === 'rejected') {
+    return res.status(403).json({ success: false, error: 'Your access request was rejected by the station admin.' });
+  }
+
+  return res.json({
+    success: true,
+    message: `Welcome back, ${user.name}! Access granted.`,
+    user: { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status }
+  });
+});
+
+// Admin: Get all staff accounts for verification
+app.get('/api/admin/staff-accounts', async (req, res) => {
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query('SELECT id, name, email, role, status, created_at FROM staff_accounts ORDER BY id DESC');
+      return res.json(result.rows);
+    } catch (err) {
+      console.error("DB error fetching staff accounts:", err.message);
+    }
+  }
+  res.json(inMemoryStaffAccounts);
+});
+
+// Admin: Verify / Approve, Suspend, or Reject staff account
+app.put('/api/admin/verify-staff/:id', async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body; // 'approved', 'suspended', 'rejected', 'pending'
+  if (!status || !['approved', 'rejected', 'pending', 'suspended'].includes(status)) {
+    return res.status(400).json({ success: false, error: 'Valid status is required.' });
+  }
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query(
+        'UPDATE staff_accounts SET status = $1 WHERE id = $2 RETURNING id, name, email, role, status',
+        [status, id]
+      );
+      if (result.rows.length > 0) {
+        return res.json({ success: true, message: `Staff account status updated to ${status}.`, user: result.rows[0] });
+      }
+    } catch (err) {
+      console.error("DB error verifying staff:", err.message);
+    }
+  }
+
+  const staff = inMemoryStaffAccounts.find(s => String(s.id) === String(id));
+  if (staff) {
+    staff.status = status;
+    return res.json({ success: true, message: `Staff account status updated to ${status}.`, user: staff });
+  }
+  res.status(404).json({ success: false, error: 'Staff account not found.' });
+});
+
+// Official Station Profile API Endpoint (UCC Reg No: 125005)
+app.get('/api/station-profile', (req, res) => {
+  res.json({
+    stationName: "Elgon Radio 95.4 FM (Elgon FM)",
+    tagline: "For accurate information, entertainment and education",
+    uccRegNo: "125005",
+    establishmentYear: 2009,
+    uccRegDate: 2010,
+    regAuthority: "Uganda Communications Commission (UCC)",
+    frequency: "95.4 FM",
+    address: "Masha Road, Senior Quarters, Central Division, Kapchorwa Municipality; P.O. Box 11 Kapchorwa",
+    email: "elgonradio@gmail.com",
+    stationManager: {
+      name: "Mr. Barashaki Roger",
+      title: "Station Manager",
+      phone1: "+256 776 042 121",
+      phone2: "+256 701 371 616"
+    },
+    director: {
+      name: "Mr. Pkweshek Victor",
+      title: "Director",
+      phone: "+256 776 425 664"
+    },
+    vision: "An informed, educated and entertained community that enjoys information equity.",
+    mission: "To work with communities and institutions to find access to balanced, accurate information and entertainment.",
+    coreValues: ["Independence", "Reliability", "Accountability", "Accuracy", "Responsibility"],
+    primeLanguage: "Kupsabiny (70%)",
+    secondaryLanguages: ["English", "Kiswahili", "Lumasaba", "Ateso"],
+    coverageRadiusKm: 150,
+    coverageHub: "Kapchorwa Town",
+    coverageDistricts: [
+      "Kapchorwa", "Kween", "Bukwo", "Moroto", "Amudat", "Nakapiriprit",
+      "Bukedea", "Kumi", "Ngora", "Soroti", "Katakwi", "Sironko", "Bulambuli", "Mbale", "Pallisa"
+    ]
+  });
+});
+
+// Manager Command Center Summary Metrics
+app.get('/api/admin/manager-summary', async (req, res) => {
+  let pendingStaffCount = inMemoryStaffAccounts.filter(s => s.status === 'pending').length;
+  let musicSubmissionCount = inMemorySubmissions.length;
+  let contactMessageCount = inMemoryContact.length;
+  let feedbackCount = inMemoryFeedback.length;
+
+  if (db.isDbConnected()) {
+    try {
+      const staffRes = await db.query("SELECT COUNT(*) FROM staff_accounts WHERE status = 'pending'");
+      const musicRes = await db.query("SELECT COUNT(*) FROM music_submissions");
+      const contactRes = await db.query("SELECT COUNT(*) FROM contact_messages");
+      const feedbackRes = await db.query("SELECT COUNT(*) FROM testimonials");
+
+      pendingStaffCount = parseInt(staffRes.rows[0].count, 10);
+      musicSubmissionCount = parseInt(musicRes.rows[0].count, 10);
+      contactMessageCount = parseInt(contactRes.rows[0].count, 10);
+      feedbackCount = parseInt(feedbackRes.rows[0].count, 10);
+    } catch (err) {
+      console.error("DB error fetching manager summary:", err.message);
+    }
+  }
+
+  res.json({
+    pendingStaffCount,
+    musicSubmissionCount,
+    contactMessageCount,
+    feedbackCount
+  });
+});
+
+// Get Contact Messages for Manager Inbox
+app.get('/api/admin/contact-messages', async (req, res) => {
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query('SELECT * FROM contact_messages ORDER BY id DESC');
+      return res.json(result.rows);
+    } catch (err) {
+      console.error("DB error fetching contact messages:", err.message);
+    }
+  }
+  res.json(inMemoryContact);
+});
+
+// Delete / Archive Contact Message
+app.delete('/api/admin/contact-messages/:id', async (req, res) => {
+  const { id } = req.params;
+  if (db.isDbConnected()) {
+    try {
+      await db.query('DELETE FROM contact_messages WHERE id = $1', [id]);
+      return res.json({ success: true, message: 'Message archived.' });
+    } catch (err) {
+      console.error("DB error deleting contact message:", err.message);
+    }
+  }
+  const idx = inMemoryContact.findIndex(m => String(m.id) === String(id));
+  if (idx !== -1) inMemoryContact.splice(idx, 1);
+  res.json({ success: true, message: 'Message archived.' });
+});
+
+// --- Studio Admin CRUD Endpoints ---
+
+// Create News Article
+app.post('/api/news', async (req, res) => {
+  const { title, summary, details, image, date } = req.body;
+  if (!title || !summary) {
+    return res.status(400).json({ success: false, error: 'Title and summary are required.' });
+  }
+  const newsId = 'news-' + Date.now();
+  const pubDate = date || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const imgUrl = image || 'news-expanded-broadcasting.jpg';
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query(
+        'INSERT INTO news (id, title, published_date, image_url, summary, details) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, title, published_date AS date, image_url AS image, summary, details',
+        [newsId, title, pubDate, imgUrl, summary, details || summary]
+      );
+      return res.json({ success: true, message: 'News bulletin published successfully!', data: result.rows[0] });
+    } catch (err) {
+      console.error("DB error creating news:", err.message);
+    }
+  }
+
+  const newArticle = { id: newsId, title, date: pubDate, image: imgUrl, summary, details: details || summary };
+  fallbackNews.unshift(newArticle);
+  res.json({ success: true, message: 'News bulletin published (fallback memory)!', data: newArticle });
+});
+
+// Delete News Article
+app.delete('/api/news/:id', async (req, res) => {
+  const { id } = req.params;
+  if (db.isDbConnected()) {
+    try {
+      await db.query('DELETE FROM news WHERE id = $1', [id]);
+      return res.json({ success: true, message: 'News article deleted.' });
+    } catch (err) {
+      console.error("DB error deleting news:", err.message);
+    }
+  }
+  const idx = fallbackNews.findIndex(n => n.id === id);
+  if (idx !== -1) fallbackNews.splice(idx, 1);
+  res.json({ success: true, message: 'News article deleted.' });
+});
+
+// Create DJ Mix
+app.post('/api/mixes', async (req, res) => {
+  const { djName, djId, mixTitle, image, file } = req.body;
+  if (!djName || !mixTitle) {
+    return res.status(400).json({ success: false, error: 'DJ name and mix title are required.' });
+  }
+  const computedDjId = djId || djName.toLowerCase().replace(/[^a-z0-0]/g, '');
+  const imgUrl = image || '1739961603277.jpg';
+  const fileUrl = file || 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query(
+        'INSERT INTO mixes (dj_name, dj_id, mix_title, image_url, file_url) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+        [djName, computedDjId, mixTitle, imgUrl, fileUrl]
+      );
+      return res.json({ success: true, message: 'DJ Mix uploaded successfully!', data: result.rows[0] });
+    } catch (err) {
+      console.error("DB error creating mix:", err.message);
+    }
+  }
+
+  let djObj = fallbackMixes.find(m => m.id === computedDjId);
+  if (!djObj) {
+    djObj = { dj: djName, id: computedDjId, image: imgUrl, mixes: [] };
+    fallbackMixes.push(djObj);
+  }
+  djObj.mixes.push({ id: Date.now(), title: mixTitle, image: imgUrl, file: fileUrl });
+  res.json({ success: true, message: 'DJ Mix added successfully!', data: djObj });
+});
+
+// Create / Add Programme
+app.post('/api/programmes', async (req, res) => {
+  const { title, host, time, summary, category, image, details } = req.body;
+  if (!title || !time) {
+    return res.status(400).json({ success: false, error: 'Title and time slot are required.' });
+  }
+  const progId = 'prog-' + Date.now();
+  const progCat = category || 'daily';
+  const imgUrl = image || 'morning-glory-show.jpg';
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query(
+        'INSERT INTO programmes (id, title, host_name, time_slot, summary, image_url, details, category) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *',
+        [progId, title, host || 'Station Presenter', time, summary || '', imgUrl, details || '', progCat]
+      );
+      return res.json({ success: true, message: 'Programme show added successfully!', data: result.rows[0] });
+    } catch (err) {
+      console.error("DB error creating programme:", err.message);
+    }
+  }
+
+  const newProg = { id: progId, title, host: host || 'Station Presenter', time, summary: summary || '', image: imgUrl, details: details || '' };
+  if (progCat === 'daily') fallbackProgrammes.dailyShows.push(newProg);
+  else if (progCat === 'news') fallbackProgrammes.newsTimes.push(newProg);
+  else fallbackProgrammes.specialShows.push(newProg);
+
+  res.json({ success: true, message: 'Programme added successfully!', data: newProg });
+});
+
+// Create / Add Team Presenter Profile
+app.post('/api/team', async (req, res) => {
+  const { name, role, bio, image } = req.body;
+  if (!name || !role) {
+    return res.status(400).json({ success: false, error: 'Name and role are required.' });
+  }
+  const imgUrl = image || '1739961603277.jpg';
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query(
+        'INSERT INTO team (name, role, bio, image_url) VALUES ($1, $2, $3, $4) RETURNING id, name, role, image_url AS image, bio',
+        [name, role, bio || '', imgUrl]
+      );
+      return res.json({ success: true, message: 'Presenter added to team roster!', data: result.rows[0] });
+    } catch (err) {
+      console.error("DB error creating team member:", err.message);
+    }
+  }
+
+  const newMember = { id: Date.now(), name, role, bio: bio || '', image: imgUrl };
+  fallbackTeam.push(newMember);
+  res.json({ success: true, message: 'Presenter added to team roster!', data: newMember });
+});
+
+// Update News Article
+app.put('/api/news/:id', async (req, res) => {
+  const { id } = req.params;
+  const { title, summary, details, image, date } = req.body;
+  if (!title || !summary) {
+    return res.status(400).json({ success: false, error: 'Title and summary are required.' });
+  }
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query(
+        'UPDATE news SET title = $1, published_date = $2, image_url = $3, summary = $4, details = $5 WHERE id = $6 RETURNING id, title, published_date AS date, image_url AS image, summary, details',
+        [title, date, image, summary, details || summary, id]
+      );
+      if (result.rows.length > 0) {
+        return res.json({ success: true, message: 'News bulletin updated!', data: result.rows[0] });
+      }
+    } catch (err) {
+      console.error("DB error updating news:", err.message);
+    }
+  }
+
+  const article = fallbackNews.find(n => n.id === id);
+  if (article) {
+    article.title = title;
+    article.summary = summary;
+    article.details = details || summary;
+    if (image) article.image = image;
+    if (date) article.date = date;
+    return res.json({ success: true, message: 'News bulletin updated!', data: article });
+  }
+  res.status(404).json({ success: false, error: 'News article not found.' });
+});
+
+// Update Programme
+app.put('/api/programmes/:id', async (req, res) => {
+  const { id } = req.params;
+  const { title, host, time, summary, category, image, details } = req.body;
+  if (!title || !time) {
+    return res.status(400).json({ success: false, error: 'Title and time slot are required.' });
+  }
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query(
+        'UPDATE programmes SET title = $1, host_name = $2, time_slot = $3, summary = $4, image_url = $5, details = $6, category = $7 WHERE id = $8 RETURNING *',
+        [title, host, time, summary, image, details, category || 'daily', id]
+      );
+      if (result.rows.length > 0) {
+        return res.json({ success: true, message: 'Programme show updated!', data: result.rows[0] });
+      }
+    } catch (err) {
+      console.error("DB error updating programme:", err.message);
+    }
+  }
+
+  const allShows = [...fallbackProgrammes.dailyShows, ...fallbackProgrammes.newsTimes, ...fallbackProgrammes.specialShows];
+  const show = allShows.find(s => s.id === id);
+  if (show) {
+    show.title = title;
+    show.host = host;
+    show.time = time;
+    show.summary = summary;
+    if (image) show.image = image;
+    if (details) show.details = details;
+    return res.json({ success: true, message: 'Programme show updated!', data: show });
+  }
+  res.status(404).json({ success: false, error: 'Programme not found.' });
+});
+
+// Delete Programme
+app.delete('/api/programmes/:id', async (req, res) => {
+  const { id } = req.params;
+  if (db.isDbConnected()) {
+    try {
+      await db.query('DELETE FROM programmes WHERE id = $1', [id]);
+      return res.json({ success: true, message: 'Programme show deleted.' });
+    } catch (err) {
+      console.error("DB error deleting programme:", err.message);
+    }
+  }
+
+  ['dailyShows', 'newsTimes', 'specialShows'].forEach(cat => {
+    const idx = fallbackProgrammes[cat].findIndex(s => s.id === id);
+    if (idx !== -1) fallbackProgrammes[cat].splice(idx, 1);
+  });
+  res.json({ success: true, message: 'Programme show deleted.' });
+});
+
+// Update Team Presenter
+app.put('/api/team/:id', async (req, res) => {
+  const { id } = req.params;
+  const { name, role, bio, image } = req.body;
+  if (!name || !role) {
+    return res.status(400).json({ success: false, error: 'Name and role are required.' });
+  }
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query(
+        'UPDATE team SET name = $1, role = $2, bio = $3, image_url = $4 WHERE id = $5 RETURNING id, name, role, image_url AS image, bio',
+        [name, role, bio, image, id]
+      );
+      if (result.rows.length > 0) {
+        return res.json({ success: true, message: 'Presenter profile updated!', data: result.rows[0] });
+      }
+    } catch (err) {
+      console.error("DB error updating team member:", err.message);
+    }
+  }
+
+  const member = fallbackTeam.find(m => String(m.id) === String(id));
+  if (member) {
+    member.name = name;
+    member.role = role;
+    member.bio = bio;
+    if (image) member.image = image;
+    return res.json({ success: true, message: 'Presenter profile updated!', data: member });
+  }
+  res.status(404).json({ success: false, error: 'Team member not found.' });
+});
+
+// Delete Team Presenter
+app.delete('/api/team/:id', async (req, res) => {
+  const { id } = req.params;
+  if (db.isDbConnected()) {
+    try {
+      await db.query('DELETE FROM team WHERE id = $1', [id]);
+      return res.json({ success: true, message: 'Presenter profile deleted.' });
+    } catch (err) {
+      console.error("DB error deleting team member:", err.message);
+    }
+  }
+
+  const idx = fallbackTeam.findIndex(m => String(m.id) === String(id));
+  if (idx !== -1) fallbackTeam.splice(idx, 1);
+  res.json({ success: true, message: 'Presenter profile deleted.' });
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  🎙️  STREAMING SERVICE API
+//  Queries Icecast2 and exposes stream status to the website
+//  Icecast runs separately via Docker: streaming-service/
+// ═══════════════════════════════════════════════════════════════
+
+const http = require('http');
+
+// Helper: fetch JSON from Icecast status API
+function fetchIcecastStatus() {
+  return new Promise((resolve, reject) => {
+    const ICECAST_URL = process.env.ICECAST_URL || 'http://localhost:8000';
+    const url = new URL('/status-json.xsl', ICECAST_URL);
+
+    const req = http.get(url.toString(), { timeout: 4000 }, (res) => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => {
+        try { resolve(JSON.parse(data)); }
+        catch { reject(new Error('Invalid JSON from Icecast')); }
+      });
+    });
+    req.on('error', reject);
+    req.on('timeout', () => { req.destroy(); reject(new Error('Icecast timeout')); });
+  });
+}
+
+// Helper: find a specific mount from Icecast response
+function findMount(icestats, mountName) {
+  let sources = icestats?.source || [];
+  if (!Array.isArray(sources)) sources = [sources];
+  return sources.find(s => s.mount === mountName || s.listenurl?.endsWith(mountName)) || null;
+}
+
+// ── GET /api/stream/status ─────────────────────────────────────
+// Returns whether the live stream is LIVE or OFFLINE + listener count
+app.get('/api/stream/status', async (req, res) => {
+  const MOUNT = process.env.ICECAST_MOUNT || '/elgon-radio';
+  const STREAM_URL = process.env.STREAM_URL || 'http://localhost:8000/elgon-radio';
+  try {
+    const data = await fetchIcecastStatus();
+    const mount = findMount(data.icestats, MOUNT);
+    const isLive = !!mount;
+    res.json({
+      status:     isLive ? 'LIVE' : 'OFFLINE',
+      isLive,
+      listeners:  mount?.listeners || 0,
+      peakListeners: mount?.listener_peak || 0,
+      bitrate:    mount?.ice_bitrate || mount?.bitrate || 128,
+      streamUrl:  STREAM_URL,
+      mount:      MOUNT,
+      serverUptime: data.icestats?.server_start || null,
+    });
+  } catch (err) {
+    // Icecast not running — return OFFLINE gracefully
+    res.json({
+      status: 'OFFLINE', isLive: false, listeners: 0,
+      streamUrl: STREAM_URL, mount: MOUNT,
+    });
+  }
+});
+
+// ── GET /api/stream/now-playing ────────────────────────────────
+// Returns current song metadata (artist, title) from Icecast stream
+app.get('/api/stream/now-playing', async (req, res) => {
+  const MOUNT = process.env.ICECAST_MOUNT || '/elgon-radio';
+  try {
+    const data = await fetchIcecastStatus();
+    const mount = findMount(data.icestats, MOUNT);
+
+    if (!mount) {
+      return res.json({
+        isLive: false,
+        artist: 'Elgon Radio',
+        title:  'Stream is currently offline',
+        raw:    '',
+        listeners: 0,
+      });
+    }
+
+    // BUTT / Mixxx sends metadata as "Artist - Title" in the title field
+    const rawTitle = mount.title || '';
+    let artist = 'Elgon Radio';
+    let title  = rawTitle || 'Live Broadcast';
+
+    if (rawTitle.includes(' - ')) {
+      const parts = rawTitle.split(' - ');
+      artist = parts[0].trim();
+      title  = parts.slice(1).join(' - ').trim();
+    }
+
+    res.json({
+      isLive:    true,
+      artist,
+      title,
+      raw:       rawTitle,
+      listeners: mount.listeners || 0,
+      bitrate:   mount.ice_bitrate || mount.bitrate || 128,
+      streamStart: mount.stream_start || null,
+    });
+  } catch {
+    res.json({
+      isLive: false, artist: 'Elgon Radio',
+      title: 'Stream is currently offline', listeners: 0,
+    });
+  }
+});
+
+// ── GET /api/stream/config ─────────────────────────────────────
+// Returns broadcaster setup instructions (for staff portal / admin)
+app.get('/api/stream/config', (req, res) => {
+  const ICECAST_URL = process.env.ICECAST_URL || 'http://localhost:8000';
+  const host = new URL(ICECAST_URL).hostname;
+  res.json({
+    station:   'Elgon Radio 95.4 FM',
+    streamUrl: process.env.STREAM_URL || `${ICECAST_URL}/elgon-radio`,
+    broadcaster: {
+      // ── Option A: Connect directly to Icecast (simple, no Auto-DJ) ──
+      direct: {
+        label:    'Direct to Icecast (simple mode)',
+        server:   host,
+        port:     8000,
+        mount:    '/elgon-radio',
+        username: 'source',
+        password: '(ask station manager for password)',
+        format:   'MP3 128kbps',
+      },
+      // ── Option B: Connect to Liquidsoap Harbor (full Auto-DJ support) ──
+      harbor: {
+        label:    'Via Liquidsoap (recommended — Auto-DJ support)',
+        server:   host,
+        port:     8001,
+        mount:    '/live',
+        password: '(ask station manager for password)',
+        format:   'MP3 128kbps',
+      },
+    },
+    softwareOptions: ['BUTT (Broadcast Using This Tool)', 'Mixxx', 'FFmpeg'],
+    adminPanel: `${ICECAST_URL}/admin`,
+  });
+});
+
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });
-

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { useScrollAnimationAll } from '../hooks/useScrollAnimation';
 
 const ProgrammesSection = ({ programmesData }) => {
   const [activeTab, setActiveTab] = useState('daily');
   const [expandedId, setExpandedId] = useState(null);
+  const cardGridRef = useScrollAnimationAll('.motion-card', 'animate__backInLeft');
 
   if (!programmesData) return null;
 
@@ -100,9 +102,9 @@ const ProgrammesSection = ({ programmesData }) => {
         </div>
 
         {/* Cards Grid */}
-        <div style={{
+        <div ref={cardGridRef} className="card-grid-2col" style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+          gridTemplateColumns: 'repeat(2, 1fr)',
           gap: '24px'
         }}>
           {getActiveList().map((prog) => (

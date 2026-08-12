@@ -1,0 +1,7 @@
+.env
+logs/
+music/*.mp3
+music/*.wav
+music/*.ogg
+jingles/*.mp3
+jingles/*.wav

@@ -83,18 +83,57 @@ body {
   }
 }
 
+@keyframes backInLeft {
+  0% {
+    transform: translateX(-400px) scale(0.7);
+    opacity: 0;
+  }
+  80% {
+    transform: translateX(12px) scale(1.02);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate__animated {
+  animation-duration: 0.8s;
+  animation-fill-mode: both;
+}
+
+.animate__backInLeft {
+  animation-name: backInLeft;
+}
+
 .fade-in-section {
   animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Motion Card Utilities */
+/* Motion Card Utilities with Cursor Sensitivity & Scroll Animation */
 .motion-card {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+  cursor: pointer;
+}
+
+/* Stagger animation delays for cascading effect */
+.motion-card:nth-child(1) { animation-delay: 0s; }
+.motion-card:nth-child(2) { animation-delay: 0.07s; }
+.motion-card:nth-child(3) { animation-delay: 0.14s; }
+.motion-card:nth-child(4) { animation-delay: 0.21s; }
+.motion-card:nth-child(5) { animation-delay: 0.28s; }
+.motion-card:nth-child(6) { animation-delay: 0.35s; }
+.motion-card:nth-child(7) { animation-delay: 0.42s; }
+
+/* When observer fires, the animate__animated class is added */
+.motion-card.animate__animated {
+  opacity: 1;
 }
 
 .motion-card:hover {
-  transform: translateY(-8px) scale(1.015);
-  box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.18), 0 0 20px rgba(230, 0, 0, 0.12);
+  transform: translateY(-8px) scale(1.025) rotate(0.4deg);
+  box-shadow: 0 22px 40px -10px rgba(15, 23, 42, 0.22), 0 0 25px rgba(230, 0, 0, 0.18);
 }
 
 .motion-img-container {
@@ -242,6 +281,10 @@ body {
   .mobile-hamburger-btn {
     display: flex !important;
   }
+  /* Collapse 2-column card grids to single column on mobile */
+  .card-grid-2col {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 /* Custom Scrollbar */
@@ -257,4 +300,28 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-red);
+}
+
+/* ─── Staff Portal dark theme (login / MFA / verify pages) ─── */
+@keyframes pulseGlow {
+  0%   { box-shadow: 0 0 0   0  rgba(230,0,0,0.5); }
+  70%  { box-shadow: 0 0 0  20px rgba(230,0,0,0);   }
+  100% { box-shadow: 0 0 0   0  rgba(230,0,0,0);   }
+}
+
+@keyframes ripple {
+  0%   { transform: translate(-50%,-50%) scale(0.8); opacity: 0.6; }
+  100% { transform: translate(-50%,-50%) scale(2.4); opacity: 0; }
+}
+
+.staff-portal-root {
+  background-color: #080d1a;
+  min-height: 100vh;
+}
+
+/* Responsive: stack login panels on mobile */
+@media (max-width: 768px) {
+  .login-split  { flex-direction: column !important; }
+  .login-left   { width: 100% !important; min-height: 220px !important; padding: 40px 24px !important; }
+  .login-right  { padding: 32px 24px !important; }
 }

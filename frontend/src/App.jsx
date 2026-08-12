@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import HeroBanner from './components/HeroBanner';
 import LivePlayer from './components/LivePlayer';
+import ProgramScheduleTracker from './components/ProgramScheduleTracker';
 import AnnouncementSection from './components/AnnouncementSection';
 import ProgrammesSection from './components/ProgrammesSection';
 import TeamSection from './components/TeamSection';
@@ -10,21 +11,37 @@ import GossipSection from './components/GossipSection';
 import FeedbackSection from './components/FeedbackSection';
 import PartnersCarousel from './components/PartnersCarousel';
 import ContactModal from './components/ContactModal';
+import RateCardModal from './components/RateCardModal';
+import AboutSection from './components/AboutSection';
 import Footer from './components/Footer';
+import StudioPortal from './components/StudioPortal';
+import StaffPortal from './components/StaffPortal';
 
 function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [isContactOpen, setIsContactOpen] = useState(false);
+  const [isRateCardOpen, setIsRateCardOpen] = useState(false);
 
   // API Data state
   const [programmesData, setProgrammesData] = useState(null);
   const [teamMembers, setTeamMembers] = useState([]);
   const [newsArticles, setNewsArticles] = useState([]);
   const [gossipArticles, setGossipArticles] = useState([]);
-  const [mixes, setMixes] = useState([]);
   const [testimonials, setTestimonials] = useState([]);
 
   useEffect(() => {
+    // Admin portal — accessible at admin.localhost:3000 or ?admin
+    if (window.location.hostname.startsWith('admin.') || window.location.search.includes('admin')) {
+      setActiveTab('studio');
+    }
+    // Staff portal — accessible at staff.localhost:3000 or ?staff
+    if (window.location.hostname.startsWith('staff.') || window.location.search.includes('staff')) {
+      setActiveTab('staff');
+    }
+    fetchAllData();
+  }, []);
+
+  const fetchAllData = () => {
     fetch('/api/programmes')
       .then((res) => res.json())
       .then((data) => setProgrammesData(data))
@@ -45,13 +62,9 @@ function App() {
       .then((data) => setGossipArticles(data))
       .catch((err) => console.error("Error fetching gossip:", err));
 
-    fetch('/api/mixes')
-      .then((res) => res.json())
-      .then((data) => setMixes(data))
-      .catch((err) => console.error("Error fetching mixes:", err));
 
     fetchTestimonials();
-  }, []);
+  };
 
   const fetchTestimonials = () => {
     fetch('/api/testimonials')
@@ -64,6 +77,28 @@ function App() {
     setActiveTab(tabId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  if (activeTab === 'studio') {
+    return (
+      <div className="app-container studio-standalone-container">
+        <StudioPortal 
+          programmesData={programmesData}
+          teamMembers={teamMembers}
+          newsArticles={newsArticles}
+          onRefreshData={fetchAllData}
+        />
+      </div>
+    );
+  }
+
+  // Staff portal — accessible at staff.localhost:3000 or localhost:3000?staff
+  if (activeTab === 'staff') {
+    return (
+      <div className="staff-portal-root">
+        <StaffPortal onRefreshData={fetchAllData} />
+      </div>
+    );
+  }
 
   return (
     <div className="app-container">
@@ -78,14 +113,14 @@ function App() {
           <>
             <HeroBanner 
               onListenClick={() => handleNavClick('listen')}
-              onAboutClick={() => {
-                const el = document.getElementById('announcement-anchor');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
+              onRateCardClick={() => setIsRateCardOpen(true)}
+              onAboutClick={() => handleNavClick('about')}
             />
-            <div id="announcement-anchor">
-              <AnnouncementSection />
-            </div>
+            <ProgramScheduleTracker
+              programmesData={programmesData}
+              onListenClick={() => handleNavClick('listen')}
+            />
+            <AnnouncementSection />
             <ProgrammesSection programmesData={programmesData} />
             <NewsSection newsArticles={newsArticles} />
             <FeedbackSection testimonials={testimonials} onFeedbackSubmitted={fetchTestimonials} />
@@ -93,8 +128,15 @@ function App() {
           </>
         )}
 
+        {activeTab === 'about' && (
+          <AboutSection 
+            onRateCardClick={() => setIsRateCardOpen(true)} 
+            onOpenContact={() => setIsContactOpen(true)}
+          />
+        )}
+
         {activeTab === 'listen' && (
-          <LivePlayer mixes={mixes} />
+          <LivePlayer />
         )}
 
         {activeTab === 'programmes' && (
@@ -102,7 +144,9 @@ function App() {
         )}
 
         {activeTab === 'team' && (
-          <TeamSection teamMembers={teamMembers} />
+          <TeamSection 
+            teamMembers={teamMembers} 
+          />
         )}
 
         {activeTab === 'news' && (
@@ -123,6 +167,12 @@ function App() {
       <ContactModal 
         isOpen={isContactOpen} 
         onClose={() => setIsContactOpen(false)} 
+      />
+
+      <RateCardModal
+        isOpen={isRateCardOpen}
+        onClose={() => setIsRateCardOpen(false)}
+        onOpenContact={() => setIsContactOpen(true)}
       />
     </div>
   );

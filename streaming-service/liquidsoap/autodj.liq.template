@@ -1,0 +1,90 @@
+# ─────────────────────────────────────────────────────────────
+#  Elgon Radio Auto-DJ Script (Liquidsoap)
+#  Handles: Live broadcast priority + Auto-DJ fallback
+# ─────────────────────────────────────────────────────────────
+#
+#  AUDIO FLOW:
+#    DJ connects to harbor (port 8001, mount /live)
+#         ↓
+#    Liquidsoap prioritizes live audio
+#         ↓
+#    Sends combined stream to Icecast /elgon-radio
+#
+#  AUTO-DJ FLOW (when DJ disconnects):
+#    Music playlist → Crossfade → Icecast /elgon-radio
+#
+# ─────────────────────────────────────────────────────────────
+
+# Logging
+set("log.file", false)
+set("log.stdout", true)
+set("log.level", 3)
+
+# ── Music Playlist (Auto-DJ) ──────────────────────────────────
+# Drop .mp3 files into the streaming-service/music/ folder.
+# Files are played in random order and cycled continuously.
+music = playlist(
+  "/music",
+  mode="randomize",
+  reload=60,
+  reload_mode="watch"
+)
+
+# ── Silence fallback (if music folder is empty) ───────────────
+silence = blank()
+
+# ── Auto-DJ source: music or silence ─────────────────────────
+autodj = fallback(track_sensitive=true, [music, silence])
+
+# ── Smooth crossfade between tracks ──────────────────────────
+autodj = crossfade(duration=3.0, fadein=1.5, fadeout=1.5, autodj)
+
+# ── Live input via Harbor ─────────────────────────────────────
+# DJs connect here using BUTT / Mixxx / FFmpeg
+# BUTT settings: server=<your-ip>  port=8001  mount=/live  password=${LIQUIDSOAP_PASSWORD}
+live = input.harbor(
+  "/live",
+  port=8001,
+  password="${LIQUIDSOAP_PASSWORD}",
+  icy=true
+)
+
+# ── Main radio: live takes priority, autodj fallback ─────────
+# When DJ connects → go live immediately
+# When DJ disconnects → seamlessly switch to Auto-DJ
+radio = fallback(
+  track_sensitive=false,
+  transitions=[fun(a, b) -> sequence([fade.out(duration=1.0, a), b])],
+  [live, autodj]
+)
+
+# ── Output 1: Main stream → Icecast /elgon-radio ─────────────
+output.icecast(
+  %mp3(bitrate=128, samplerate=44100, stereo=true),
+  host="${ICECAST_HOST}",
+  port=${ICECAST_PORT},
+  password="${ICECAST_SOURCE_PASSWORD}",
+  mount="/elgon-radio",
+  name="Elgon Radio 95.4 FM",
+  description="We Inform To Inspire — Kapchorwa, Uganda",
+  url="http://elgonradio.ug",
+  genre="Various / Talk / Music",
+  public=true,
+  encoding="UTF-8",
+  radio
+)
+
+# ── Output 2: Auto-DJ only → Icecast /autodj ─────────────────
+# This is the fallback that Icecast redirects listeners to
+# when /elgon-radio has no active source
+output.icecast(
+  %mp3(bitrate=128, samplerate=44100, stereo=true),
+  host="${ICECAST_HOST}",
+  port=${ICECAST_PORT},
+  password="${ICECAST_SOURCE_PASSWORD}",
+  mount="/autodj",
+  name="Elgon Radio Auto-DJ",
+  description="Keeping you entertained",
+  public=false,
+  autodj
+)

@@ -9,9 +9,9 @@ module.exports = [
   {
     id: 2,
     name: "Barashaki Roger's",
-    role: "Presenter, Elgon Breakfast Show",
-    image: "barashaki-rogers.jpg",
-    bio: "Barashaki Roger’s hosts the Elgon Breakfast Show from 7:00 AM to 10:00 AM, keeping listeners informed and entertained with music, discussions, and community insights."
+    role: "Station Manager & Presenter, Elgon Breakfast Show",
+    image: "barashaki-rogers-new.jpg",
+    bio: "Barashaki Roger's is the Station Manager of Elgon Radio and hosts the popular Elgon Breakfast Show from 7:00 AM to 10:00 AM daily, keeping listeners informed and entertained with music, community insights, and breakfast-time discussions."
   },
   {
     id: 3,
@@ -52,15 +52,15 @@ module.exports = [
     id: 8,
     name: "Isaac Xtra",
     role: "Presenter, The Night Breez",
-    image: "isaac-xtra.jpg",
+    image: "isaac-xtra-new.jpg",
     bio: "Isaac Xtra hosts The Night Breez from 9:00 PM to Midnight, providing late-night vibes with soothing music and engaging conversations to wind down your day."
   },
   {
     id: 9,
-    name: "Zipporah Njeri",
+    name: "Zipporah Jerry",
     role: "News Anchor",
-    image: "zipporah-njeri.jpg",
-    bio: "Zipporah Njeri anchors the English News at 8:00 PM and midday news at 2:00 PM, as well as Kupsabiny News at 6:00 PM, delivering the latest updates to the Elgon community."
+    image: "zipporah-jerry.jpg",
+    bio: "Zipporah Jerry anchors the English News at 8:00 PM and midday news at 2:00 PM, as well as Kupsabiny News at 6:00 PM, delivering the latest updates to the Elgon community with clarity and passion."
   },
   {
     id: 10,
@@ -73,7 +73,7 @@ module.exports = [
     id: 11,
     name: "Biyonjo Michael",
     role: "Presenter, Kalenjin Show",
-    image: "biyonjo-michael.jpg",
+    image: "biyonjo-michael-new.jpg",
     bio: "Biyonjo Michael hosts the Kalenjin Show every Friday, celebrating the rich culture of the Kalenjin community through music, storytelling, and engaging conversations."
   }
 ];

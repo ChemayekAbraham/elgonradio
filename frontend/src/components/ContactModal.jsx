@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 
 const ContactModal = ({ isOpen, onClose }) => {
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [formData, setFormData] = useState({ 
+    name: '', 
+    email: '', 
+    phone: '', 
+    subject: 'Advertising Booking Inquiry', 
+    message: '' 
+  });
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
 
@@ -14,16 +20,22 @@ const ContactModal = ({ isOpen, onClose }) => {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          ...formData,
+          targetEmail: 'elgonradio@gmail.com'
+        })
       });
       const data = await res.json();
       if (data.success) {
-        setStatusMsg({ type: 'success', text: data.message });
-        setFormData({ name: '', email: '', message: '' });
+        setStatusMsg({ 
+          type: 'success', 
+          text: '✓ Message sent! Your request has been routed to elgonradio@gmail.com and station management.' 
+        });
+        setFormData({ name: '', email: '', phone: '', subject: 'Advertising Booking Inquiry', message: '' });
         setTimeout(() => {
           onClose();
           setStatusMsg(null);
-        }, 2000);
+        }, 2500);
       } else {
         setStatusMsg({ type: 'error', text: data.error || 'Submission failed.' });
       }
@@ -71,55 +83,78 @@ const ContactModal = ({ isOpen, onClose }) => {
           left: 0,
           width: '100vw',
           height: '100vh',
-          backgroundColor: 'rgba(15, 23, 42, 0.75)',
-          backdropFilter: 'blur(4px)',
+          backgroundColor: 'rgba(15, 23, 42, 0.8)',
+          backdropFilter: 'blur(6px)',
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          zIndex: 1100,
+          zIndex: 2100,
           padding: '20px'
         }}>
-          <div style={{
-            backgroundColor: 'var(--color-light)',
-            borderRadius: 'var(--radius-md)',
-            padding: '30px',
-            maxWidth: '440px',
+          <div className="fade-in-section" style={{
+            backgroundColor: '#ffffff',
+            borderRadius: 'var(--radius-lg)',
+            padding: '32px',
+            maxWidth: '520px',
             width: '100%',
             position: 'relative',
-            boxShadow: 'var(--shadow-lg)'
+            boxShadow: 'var(--shadow-lg)',
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            borderTop: '5px solid var(--color-red)'
           }}>
             <button
               onClick={onClose}
               style={{
                 position: 'absolute',
-                top: '16px',
-                right: '16px',
-                backgroundColor: 'transparent',
+                top: '20px',
+                right: '20px',
+                backgroundColor: '#f1f5f9',
                 border: 'none',
-                fontSize: '1.5rem',
+                width: '32px',
+                height: '32px',
+                borderRadius: '50%',
+                fontSize: '1.1rem',
                 cursor: 'pointer',
-                color: 'var(--color-gray)'
+                color: 'var(--color-gray)',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center'
               }}
             >
               ✕
             </button>
 
-            <h2 style={{ fontSize: '1.6rem', fontWeight: '800', color: 'var(--color-red)', margin: '0 0 16px' }}>
-              Contact Elgon Radio
-            </h2>
-            <p style={{ fontSize: '0.92rem', color: 'var(--color-gray)', marginBottom: '20px' }}>
-              Send a direct message to our studio team in Kapchorwa.
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+              <img 
+                src="/elgon-radio-logo.jpg" 
+                alt="Elgon Radio Logo" 
+                style={{ width: '42px', height: '42px', borderRadius: '50%', border: '2px solid var(--color-red)' }} 
+              />
+              <div>
+                <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--color-dark)', margin: 0 }}>
+                  Contact Elgon Radio
+                </h2>
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-red)', fontWeight: '700' }}>
+                  Target Inbox: elgonradio@gmail.com
+                </span>
+              </div>
+            </div>
+
+            <p style={{ fontSize: '0.9rem', color: 'var(--color-gray)', marginBottom: '20px' }}>
+              Send an inquiry or message directly to Station Manager Mr. Barashaki Roger & team.
             </p>
 
             {statusMsg && (
               <div style={{
-                padding: '10px 14px',
+                padding: '12px 16px',
                 borderRadius: '8px',
-                marginBottom: '16px',
-                fontSize: '0.88rem',
-                fontWeight: '600',
+                marginBottom: '18px',
+                fontSize: '0.9rem',
+                fontWeight: '700',
                 backgroundColor: statusMsg.type === 'success' ? '#dcfce7' : '#fee2e2',
-                color: statusMsg.type === 'success' ? '#166534' : '#991b1b'
+                color: statusMsg.type === 'success' ? '#166534' : '#991b1b',
+                borderLeft: `4px solid ${statusMsg.type === 'success' ? '#10b981' : '#ef4444'}`
               }}>
                 {statusMsg.text}
               </div>
@@ -133,37 +168,56 @@ const ContactModal = ({ isOpen, onClose }) => {
                 <input
                   type="text"
                   required
-                  placeholder="Your Name"
+                  placeholder="e.g., John Cheptegei"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: '6px',
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.95rem'
-                  }}
+                  style={inputStyle}
                 />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="yourname@gmail.com"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    style={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
+                    Phone Contact
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="+256 700 000 000"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    style={inputStyle}
+                  />
+                </div>
               </div>
 
               <div>
                 <label style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
-                  Email Address *
+                  Inquiry Subject *
                 </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="john@example.com"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: '6px',
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.95rem'
-                  }}
-                />
+                <select
+                  value={formData.subject}
+                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  style={inputStyle}
+                >
+                  <option value="Advertising Booking Inquiry">📢 Advertising & Spot Messages Booking</option>
+                  <option value="Talk Show Airtime Inquiry">🎙️ Radio Talk Show Package Booking</option>
+                  <option value="News Bulletin Sponsorship">📰 News Bulletin / Headlines Sponsorship</option>
+                  <option value="General Inquiry">✉️ General Station Inquiry</option>
+                  <option value="News Tip">📰 News Tip / Community Report</option>
+                </select>
               </div>
 
               <div>
@@ -173,16 +227,10 @@ const ContactModal = ({ isOpen, onClose }) => {
                 <textarea
                   required
                   rows={4}
-                  placeholder="Your message here..."
+                  placeholder="Write your message here..."
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: '6px',
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.95rem'
-                  }}
+                  style={inputStyle}
                 />
               </div>
 
@@ -194,15 +242,16 @@ const ContactModal = ({ isOpen, onClose }) => {
                   color: 'var(--color-light)',
                   border: 'none',
                   borderRadius: '25px',
-                  padding: '12px',
-                  fontWeight: '700',
-                  fontSize: '0.95rem',
+                  padding: '14px',
+                  fontWeight: '800',
+                  fontSize: '0.98rem',
                   cursor: submitting ? 'not-allowed' : 'pointer',
                   marginTop: '8px',
-                  boxShadow: '0 4px 12px rgba(230,0,0,0.3)'
+                  boxShadow: '0 4px 14px rgba(230,0,0,0.3)',
+                  transition: 'var(--transition)'
                 }}
               >
-                {submitting ? 'Sending...' : 'Send Message →'}
+                {submitting ? 'Routing Message to elgonradio@gmail.com...' : '✉️ Send Message to Station →'}
               </button>
             </form>
           </div>
@@ -210,6 +259,17 @@ const ContactModal = ({ isOpen, onClose }) => {
       )}
     </>
   );
+};
+
+const inputStyle = {
+  width: '100%',
+  padding: '10px 12px',
+  borderRadius: '8px',
+  border: '1.5px solid #cbd5e1',
+  fontSize: '0.92rem',
+  backgroundColor: '#f8fafc',
+  outline: 'none',
+  boxSizing: 'border-box'
 };
 
 export default ContactModal;

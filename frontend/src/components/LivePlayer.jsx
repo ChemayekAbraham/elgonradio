@@ -1,10 +1,55 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 
-const LivePlayer = ({ mixes }) => {
+const LivePlayer = () => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [activeTab, setActiveTab] = useState('live'); // 'live' or 'mixes'
-  const [selectedDj, setSelectedDj] = useState(null);
   const audioRef = useRef(null);
+
+  // ── Stream status state ──────────────────────────────────────
+  const [streamStatus, setStreamStatus] = useState({
+    isLive:    false,
+    status:    'OFFLINE',
+    listeners: 0,
+    streamUrl: 'http://localhost:8000/elgon-radio',
+  });
+  const [nowPlaying, setNowPlaying] = useState({
+    artist: 'Elgon Radio',
+    title:  '95.4 FM — We Inform To Inspire',
+  });
+  const [statusLoading, setStatusLoading] = useState(true);
+
+  // ── Fetch live status from backend (which queries Icecast) ───
+  const fetchStreamStatus = useCallback(async () => {
+    try {
+      const [statusRes, npRes] = await Promise.all([
+        fetch('/api/stream/status'),
+        fetch('/api/stream/now-playing'),
+      ]);
+      const status = await statusRes.json();
+      const np     = await npRes.json();
+
+      setStreamStatus(status);
+      setNowPlaying({ artist: np.artist, title: np.title });
+
+      // Update audio src if URL changed
+      if (audioRef.current && status.streamUrl) {
+        const currentSrc = audioRef.current.querySelector?.('source')?.src || '';
+        if (!currentSrc.includes(status.streamUrl)) {
+          audioRef.current.load();
+        }
+      }
+    } catch {
+      /* Icecast not up yet — keep showing OFFLINE */
+    } finally {
+      setStatusLoading(false);
+    }
+  }, []);
+
+  // Poll every 30 seconds
+  useEffect(() => {
+    fetchStreamStatus();
+    const interval = setInterval(fetchStreamStatus, 30000);
+    return () => clearInterval(interval);
+  }, [fetchStreamStatus]);
 
   const togglePlay = () => {
     if (!audioRef.current) return;
@@ -12,11 +57,14 @@ const LivePlayer = ({ mixes }) => {
       audioRef.current.pause();
       setIsPlaying(false);
     } else {
+      audioRef.current.load();
       audioRef.current.play()
         .then(() => setIsPlaying(true))
-        .catch((err) => console.error("Playback error:", err));
+        .catch(err => console.error('Playback error:', err));
     }
   };
+
+  const { isLive, listeners, streamUrl } = streamStatus;
 
   return (
     <div id="listen-section" style={{
@@ -30,226 +78,175 @@ const LivePlayer = ({ mixes }) => {
       alignItems: 'center',
       justifyContent: 'center'
     }}>
+      <style>{`
+        @keyframes pulseBeacon {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(230,0,0,0.7); }
+          50% { box-shadow: 0 0 0 10px rgba(230,0,0,0); }
+        }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to   { transform: rotate(360deg); }
+        }
+        @keyframes eqBar1 { 0%,100%{height:8px} 50%{height:28px} }
+        @keyframes eqBar2 { 0%,100%{height:16px} 50%{height:6px} }
+        @keyframes eqBar3 { 0%,100%{height:20px} 50%{height:36px} }
+        @keyframes eqBar4 { 0%,100%{height:12px} 50%{height:24px} }
+        @keyframes eqBar5 { 0%,100%{height:24px} 50%{height:10px} }
+        .eq-bar { width: 5px; border-radius: 3px; background: var(--color-red); }
+        .eq-bar:nth-child(1){animation:eqBar1 0.9s ease-in-out infinite}
+        .eq-bar:nth-child(2){animation:eqBar2 0.7s ease-in-out infinite}
+        .eq-bar:nth-child(3){animation:eqBar3 0.8s ease-in-out infinite}
+        .eq-bar:nth-child(4){animation:eqBar4 1.0s ease-in-out infinite}
+        .eq-bar:nth-child(5){animation:eqBar5 0.6s ease-in-out infinite}
+      `}</style>
+
       <h2 style={{ fontSize: '2.4rem', fontWeight: '800', marginBottom: '10px', color: 'var(--color-light)' }}>
-        LISTEN LIVE & DJ MIXES
+        LISTEN LIVE
       </h2>
       <p style={{ color: 'var(--color-gray)', marginBottom: '30px', fontSize: '1.1rem' }}>
-        Broadcasting Crystal Clear Sound across the Elgon Region on 95.4 & 101.5 FM
+        Broadcasting Crystal Clear Sound across the Elgon Region on 95.4 &amp; 101.5 FM
       </p>
 
-      {/* Tabs */}
-      <div style={{
-        display: 'flex',
-        gap: '12px',
-        marginBottom: '35px',
-        backgroundColor: 'var(--color-dark-surface)',
-        padding: '6px',
-        borderRadius: '30px'
-      }}>
-        <button
-          onClick={() => setActiveTab('live')}
-          style={{
-            padding: '10px 24px',
-            border: 'none',
-            borderRadius: '25px',
-            fontSize: '1rem',
-            fontWeight: '700',
-            cursor: 'pointer',
-            backgroundColor: activeTab === 'live' ? 'var(--color-red)' : 'transparent',
-            color: 'var(--color-light)',
-            transition: 'var(--transition)'
-          }}
-        >
-          Listen Live Stream
-        </button>
-        <button
-          onClick={() => setActiveTab('mixes')}
-          style={{
-            padding: '10px 24px',
-            border: 'none',
-            borderRadius: '25px',
-            fontSize: '1rem',
-            fontWeight: '700',
-            cursor: 'pointer',
-            backgroundColor: activeTab === 'mixes' ? 'var(--color-red)' : 'transparent',
-            color: 'var(--color-light)',
-            transition: 'var(--transition)'
-          }}
-        >
-          DJ Mixes & Downloads
-        </button>
-      </div>
-
-      {/* Content based on tab */}
-      {activeTab === 'live' ? (
+      {(
         <div className="motion-card fade-in-section" style={{
           backgroundColor: 'var(--color-light)',
           color: 'var(--color-dark)',
           borderRadius: 'var(--radius-lg)',
           padding: '40px 30px',
-          maxWidth: '460px',
+          maxWidth: '480px',
           width: '100%',
           boxShadow: '0 15px 30px rgba(0,0,0,0.4)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '20px'
+          gap: '18px'
         }}>
-          {/* ON AIR BADGE */}
+
+          {/* ── Live / Offline status badge ── */}
           <div style={{
-            backgroundColor: 'var(--color-red)',
-            color: 'var(--color-light)',
-            padding: '6px 20px',
-            borderRadius: '20px',
-            fontSize: '0.9rem',
-            fontWeight: '800',
-            letterSpacing: '2px',
-            boxShadow: isPlaying ? '0 0 15px rgba(230,0,0,0.8)' : 'none',
-            animation: isPlaying ? 'pulseBeacon 2s infinite' : 'none'
+            display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center'
           }}>
-            ● ON AIR NOW
+            <div style={{
+              backgroundColor: isLive ? 'var(--color-red)' : '#475569',
+              color: '#fff',
+              padding: '6px 20px',
+              borderRadius: '20px',
+              fontSize: '0.88rem',
+              fontWeight: '900',
+              letterSpacing: '2px',
+              display: 'flex', alignItems: 'center', gap: 7,
+              animation: isLive && isPlaying ? 'pulseBeacon 2s infinite' : 'none',
+              boxShadow: isLive ? '0 0 12px rgba(230,0,0,0.5)' : 'none',
+            }}>
+              <span style={{
+                width: 8, height: 8, borderRadius: '50%',
+                backgroundColor: isLive ? '#fff' : '#94a3b8',
+                display: 'inline-block',
+              }} />
+              {statusLoading ? 'CHECKING…' : isLive ? '● ON AIR NOW' : '● OFFLINE'}
+            </div>
+
+            {isLive && (
+              <div style={{
+                backgroundColor: 'rgba(230,0,0,0.08)',
+                border: '1px solid rgba(230,0,0,0.2)',
+                color: '#e60000',
+                padding: '5px 14px',
+                borderRadius: '20px',
+                fontSize: '0.8rem',
+                fontWeight: '700',
+              }}>
+                👥 {listeners.toLocaleString()} listener{listeners !== 1 ? 's' : ''}
+              </div>
+            )}
           </div>
 
+          {/* ── Now Playing info ── */}
           <div style={{ textAlign: 'center' }}>
-            <h3 style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--color-dark)', margin: '0 0 6px' }}>
-              The Elgon Zone Mux
+            <h3 style={{ fontSize: '1.3rem', fontWeight: '800', color: 'var(--color-dark)', margin: '0 0 4px' }}>
+              {nowPlaying.title}
             </h3>
-            <p style={{ color: 'var(--color-gray)', fontSize: '0.95rem', margin: 0 }}>
-              Hosted by DJ Erico | 2:00 PM - 6:00 PM
+            <p style={{ color: '#64748b', fontSize: '0.92rem', margin: 0, fontWeight: '600' }}>
+              {nowPlaying.artist}
+              {isLive && <span style={{ color: '#e60000', marginLeft: 8 }}>• LIVE</span>}
             </p>
           </div>
 
+          {/* ── Album art / station logo ── */}
           <div className="motion-img-container" style={{
-            width: '160px',
-            height: '160px',
-            borderRadius: '50%',
-            overflow: 'hidden',
-            boxShadow: '0 8px 20px rgba(0,0,0,0.15)',
-            border: '4px solid var(--color-red)'
+            width: '150px', height: '150px', borderRadius: '50%', overflow: 'hidden',
+            boxShadow: isLive && isPlaying
+              ? '0 0 0 4px var(--color-red), 0 8px 24px rgba(230,0,0,0.3)'
+              : '0 8px 20px rgba(0,0,0,0.15)',
+            border: `4px solid ${isLive ? 'var(--color-red)' : '#e2e8f0'}`,
+            transition: 'all 0.4s ease',
           }}>
-            <img 
-              src="/dj-erico.jpg" 
-              alt="DJ Erico" 
+            <img
+              src="/elgon-radio-logo.png"
+              alt="Elgon Radio"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              onError={(e) => { e.target.src = '/background10.jpg'; }}
+              onError={e => { e.target.src = '/background10.jpg'; }}
             />
           </div>
 
-          {/* Equalizer Visualizer */}
+          {/* ── Equalizer bars (when playing) ── */}
           {isPlaying && (
-            <div style={{ display: 'flex', gap: '6px', height: '36px', alignItems: 'flex-end', margin: '10px 0' }}>
-              <div className="equalizer-bar" />
-              <div className="equalizer-bar" />
-              <div className="equalizer-bar" />
-              <div className="equalizer-bar" />
-              <div className="equalizer-bar" />
+            <div style={{ display: 'flex', gap: '5px', height: '36px', alignItems: 'flex-end' }}>
+              {[1,2,3,4,5].map(i => <div key={i} className="eq-bar" />)}
             </div>
           )}
 
-          {/* Play / Stop Button */}
+          {/* ── Play / Pause button ── */}
           <button
             onClick={togglePlay}
+            disabled={!isLive && false /* allow trying even when offline */}
             className="motion-button"
             style={{
-              backgroundColor: isPlaying ? 'var(--color-dark)' : 'var(--color-red)',
-              color: 'var(--color-light)',
+              backgroundColor: isPlaying ? '#1e293b' : 'var(--color-red)',
+              color: '#fff',
               border: 'none',
               borderRadius: '30px',
-              padding: '14px 40px',
-              fontSize: '1.1rem',
-              fontWeight: '700',
+              padding: '14px 44px',
+              fontSize: '1.05rem',
+              fontWeight: '800',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '10px',
-              boxShadow: '0 6px 15px rgba(0,0,0,0.2)',
-              transition: 'var(--transition)'
+              boxShadow: isPlaying ? '0 4px 12px rgba(0,0,0,0.2)' : '0 6px 20px rgba(230,0,0,0.4)',
+              transition: 'var(--transition)',
+              width: '100%',
+              justifyContent: 'center',
             }}
           >
-            <span>{isPlaying ? '■ Pause Stream' : '▶ Play Radio Stream'}</span>
+            <span>{isPlaying ? '■ Stop Listening' : '▶ Play Radio Stream'}</span>
           </button>
 
-          <audio ref={audioRef} preload="none">
-            <source src="http://stream.elgonradio.ug:8000/stream" type="audio/mpeg" />
+          {/* Offline note */}
+          {!isLive && !statusLoading && (
+            <p style={{
+              fontSize: '0.8rem', color: '#94a3b8', margin: 0,
+              backgroundColor: '#f8fafc', padding: '10px 16px',
+              borderRadius: 10, border: '1px solid #e2e8f0',
+            }}>
+              📡 Stream is offline. We broadcast 24/7 — check back soon or tune in on FM 95.4
+            </p>
+          )}
+
+          {/* Hidden audio element */}
+          <audio ref={audioRef} preload="none" style={{ display: 'none' }}>
+            <source src={streamUrl} type="audio/mpeg" />
             Your browser does not support audio playback.
           </audio>
-        </div>
-      ) : (
-        <div style={{ maxWidth: '900px', width: '100%' }}>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '20px',
-            marginBottom: '30px'
-          }}>
-            {mixes && mixes.map((djGroup) => (
-              <div
-                key={djGroup.id}
-                onClick={() => setSelectedDj(selectedDj === djGroup.id ? null : djGroup.id)}
-                style={{
-                  backgroundColor: 'var(--color-dark-surface)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '20px',
-                  cursor: 'pointer',
-                  border: selectedDj === djGroup.id ? '2px solid var(--color-red)' : '2px solid transparent',
-                  transition: 'var(--transition)',
-                  textAlign: 'center'
-                }}
-              >
-                <img
-                  src={`/${djGroup.image}`}
-                  alt={djGroup.dj}
-                  style={{ width: '100px', height: '100px', borderRadius: '50%', objectFit: 'cover', marginBottom: '12px' }}
-                  onError={(e) => { e.target.src = '/background10.jpg'; }}
-                />
-                <h3 style={{ fontSize: '1.2rem', fontWeight: '700', margin: '0 0 6px', color: 'var(--color-light)' }}>
-                  {djGroup.dj}
-                </h3>
-                <p style={{ color: 'var(--color-gray)', fontSize: '0.9rem', margin: 0 }}>
-                  {djGroup.mixes.length} Available Mixes ▼
-                </p>
 
-                {selectedDj === djGroup.id && (
-                  <div style={{ marginTop: '16px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '16px' }}>
-                    {djGroup.mixes.map((mix) => (
-                      <div 
-                        key={mix.id}
-                        style={{
-                          backgroundColor: 'rgba(255,255,255,0.05)',
-                          borderRadius: 'var(--radius-sm)',
-                          padding: '10px 14px',
-                          marginBottom: '8px',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center'
-                        }}
-                      >
-                        <span style={{ fontSize: '0.9rem', fontWeight: '600', color: '#e2e8f0' }}>
-                          🎵 {mix.title}
-                        </span>
-                        <a 
-                          href="#"
-                          onClick={(e) => { e.preventDefault(); alert(`Downloading ${mix.title}...`); }}
-                          style={{
-                            color: 'var(--color-red)',
-                            fontWeight: '700',
-                            fontSize: '0.85rem',
-                            textDecoration: 'none',
-                            backgroundColor: 'rgba(230,0,0,0.15)',
-                            padding: '4px 10px',
-                            borderRadius: '12px'
-                          }}
-                        >
-                          Download
-                        </a>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+          {/* Stream quality info */}
+          {isLive && (
+            <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: 0 }}>
+              128 kbps MP3 · 44.1 kHz · Stereo
+            </p>
+          )}
         </div>
+
       )}
     </div>
   );

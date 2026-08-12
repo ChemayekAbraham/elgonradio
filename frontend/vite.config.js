@@ -9,6 +9,8 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    // Allow subdomain access: staff.localhost:3000, studio.localhost:3000
+    allowedHosts: ['localhost', 'staff.localhost', 'admin.localhost', '.localhost'],
     proxy: {
       '/api': {
         target: 'http://localhost:5000',
@@ -17,3 +19,4 @@ export default defineConfig({
     },
   },
 });
+

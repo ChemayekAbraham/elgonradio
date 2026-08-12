@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
+import { useScrollAnimationAll } from '../hooks/useScrollAnimation';
 
 const TeamSection = ({ teamMembers }) => {
   const [expandedId, setExpandedId] = useState(null);
+  const cardGridRef = useScrollAnimationAll('.motion-card', 'animate__backInLeft');
 
   if (!teamMembers) return null;
+
+  const getImageSrc = (member) => {
+    const img = member.image || member.image_url || '';
+    if (!img) return '/background10.jpg';
+    if (img.startsWith('http')) return img;
+    return `/${img}`;
+  };
 
   return (
     <section id="team" className="fade-in-section" style={{
@@ -13,28 +22,36 @@ const TeamSection = ({ teamMembers }) => {
       justifyContent: 'center'
     }}>
       <div style={{ maxWidth: '1200px', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+
+        {/* Section header */}
+        <div style={{
+          marginBottom: '40px',
+          backgroundColor: 'var(--color-gray-light)',
+          padding: '24px 32px',
+          borderRadius: 'var(--radius-md)',
+          borderLeft: '5px solid var(--color-red)'
+        }}>
           <span style={{
             color: 'var(--color-red)',
             fontWeight: '800',
             fontSize: '0.9rem',
             letterSpacing: '1px',
             textTransform: 'uppercase'
-          }}>
-            MEET THE VOICES
-          </span>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: '800', color: 'var(--color-dark)', margin: '8px 0' }}>
-            Our Dedicated Team & Presenters
+          }}>MEET THE VOICES</span>
+          <h2 style={{ fontSize: '2.2rem', fontWeight: '800', color: 'var(--color-dark)', margin: '4px 0 6px' }}>
+            Our Dedicated Team &amp; Presenters
           </h2>
-          <p style={{ color: 'var(--color-gray)', fontSize: '1.1rem' }}>
+          <p style={{ color: 'var(--color-gray)', fontSize: '1rem', margin: 0 }}>
             The passionate personalities bringing you quality broadcasting every day.
           </p>
         </div>
 
-        <div style={{
+        {/* Cards grid */}
+        <div ref={cardGridRef} style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-          gap: '24px'
+          gap: '24px',
+          alignItems: 'start',
         }}>
           {teamMembers.map((member) => (
             <div
@@ -47,29 +64,71 @@ const TeamSection = ({ teamMembers }) => {
                 boxShadow: 'var(--shadow-sm)',
                 transition: 'var(--transition)',
                 display: 'flex',
-                flexDirection: 'column'
+                flexDirection: 'column',
               }}
             >
-              <div className="motion-img-container" style={{ height: '240px', overflow: 'hidden', position: 'relative' }}>
+              {/* ── Photo area — consistent square fill for ALL cards ── */}
+              <div style={{
+                width: '100%',
+                height: '240px',
+                overflow: 'hidden',
+                position: 'relative',
+                backgroundColor: '#1e293b', // dark bg so any transparency shows cleanly
+                flexShrink: 0,
+              }}>
                 <img
-                  src={`/${member.image}`}
+                  src={getImageSrc(member)}
                   alt={member.name}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  onError={(e) => { e.target.src = '/background10.jpg'; }}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',        // fills the box, cropped to center
+                    objectPosition: 'top center', // favour face at top
+                    display: 'block',
+                  }}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = '/background10.jpg';
+                  }}
                 />
+                {/* Red accent line at bottom of photo */}
+                <div style={{
+                  position: 'absolute', bottom: 0, left: 0, right: 0,
+                  height: '3px', backgroundColor: 'var(--color-red)',
+                }} />
               </div>
 
-              <div style={{ padding: '20px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              {/* ── Text & button ── */}
+              <div style={{
+                padding: '20px',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: '140px',        // keeps cards same height even with short role text
+              }}>
                 <div>
-                  <h3 style={{ fontSize: '1.2rem', fontWeight: '800', color: 'var(--color-red)', margin: '0 0 4px' }}>
+                  <h3 style={{
+                    fontSize: '1.15rem', fontWeight: '800',
+                    color: 'var(--color-red)', margin: '0 0 4px',
+                    lineHeight: '1.3',
+                  }}>
                     {member.name}
                   </h3>
-                  <p style={{ color: 'var(--color-dark)', fontWeight: '600', fontSize: '0.9rem', marginBottom: '12px' }}>
+                  <p style={{
+                    color: 'var(--color-dark)', fontWeight: '600',
+                    fontSize: '0.88rem', margin: '0 0 12px',
+                    lineHeight: '1.4',
+                    minHeight: '2.8em',    // reserve 2 lines so role text doesn't shift button
+                  }}>
                     {member.role}
                   </p>
 
-                  {expandedId === member.id && (
-                    <p style={{ color: 'var(--color-gray)', fontSize: '0.88rem', lineHeight: '1.5', marginTop: '10px' }}>
+                  {expandedId === member.id && member.bio && (
+                    <p style={{
+                      color: 'var(--color-gray)', fontSize: '0.85rem',
+                      lineHeight: '1.55', marginTop: '10px',
+                    }}>
                       {member.bio}
                     </p>
                   )}
@@ -84,13 +143,13 @@ const TeamSection = ({ teamMembers }) => {
                     color: 'var(--color-light)',
                     border: 'none',
                     borderRadius: '20px',
-                    padding: '8px 16px',
+                    padding: '8px 20px',
                     fontSize: '0.85rem',
                     fontWeight: '700',
                     cursor: 'pointer',
-                    alignSelf: 'center',
+                    alignSelf: 'flex-start',
                     boxShadow: '0 2px 8px rgba(230,0,0,0.2)',
-                    transition: 'var(--transition)'
+                    transition: 'var(--transition)',
                   }}
                 >
                   {expandedId === member.id ? 'Hide Bio ▲' : 'Read Bio →'}
@@ -99,6 +158,7 @@ const TeamSection = ({ teamMembers }) => {
             </div>
           ))}
         </div>
+
       </div>
     </section>
   );
