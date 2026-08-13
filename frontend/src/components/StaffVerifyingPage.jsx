@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 
 const STEPS = [
-  { icon: '📧', label: 'Email address verified' },
-  { icon: '🔑', label: 'Password authenticated' },
-  { icon: '🔐', label: 'MFA code confirmed' },
-  { icon: '📋', label: 'Checking role & permissions' },
-  { icon: '✅', label: 'Access granted!' },
+  { label: 'Email address verified' },
+  { label: 'Password authenticated' },
+  { label: 'MFA code confirmed' },
+  { label: 'Checking role & permissions' },
+  { label: 'Access granted!' },
 ];
 
 const VerifyingPage = ({ onComplete }) => {
@@ -29,11 +29,11 @@ const VerifyingPage = ({ onComplete }) => {
     }}>
       <div style={{ width: '100%', maxWidth: 460, textAlign: 'center' }}>
 
-        {/* Animated shield */}
+        {/* Status circle */}
         <div style={{
           width: 100, height: 100, borderRadius: '50%', margin: '0 auto 36px',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '2.6rem',
+          fontSize: '1.8rem', color: '#ffffff', fontWeight: '700',
           background: allDone
             ? 'linear-gradient(135deg, #10b981, #059669)'
             : 'linear-gradient(135deg, rgba(230,0,0,0.18), rgba(230,0,0,0.04))',
@@ -44,11 +44,11 @@ const VerifyingPage = ({ onComplete }) => {
           transition: 'all 0.6s ease',
           animation: allDone ? 'pulseGlow 2s 1' : 'none'
         }}>
-          {allDone ? '✅' : '🛡️'}
+          {allDone ? '✓' : step + 1}
         </div>
 
         <h2 style={{
-          color: '#ffffff', fontSize: '1.8rem', fontWeight: '800',
+          color: '#ffffff', fontSize: '1.8rem', fontWeight: '700',
           marginBottom: 36, transition: 'all 0.4s'
         }}>
           {allDone ? 'Access Granted!' : 'Authenticating…'}
@@ -81,18 +81,15 @@ const VerifyingPage = ({ onComplete }) => {
                   transitionDelay: `${i * 0.05}s`
                 }}
               >
-                <span style={{ fontSize: '1.2rem', minWidth: 24, textAlign: 'center' }}>
-                  {done ? '✅' : current ? '⟳' : s.icon}
-                </span>
                 <span style={{
-                  fontSize: '0.92rem', fontWeight: '700',
+                  fontSize: '0.92rem', fontWeight: '500',
                   color: done ? '#10b981' : current ? '#e60000' : '#374151',
                   transition: 'color 0.4s'
                 }}>
                   {s.label}
                 </span>
                 {done && (
-                  <span style={{ marginLeft: 'auto', color: '#10b981', fontWeight: '800', fontSize: '0.8rem' }}>
+                  <span style={{ marginLeft: 'auto', color: '#10b981', fontWeight: '600', fontSize: '0.8rem' }}>
                     ✓
                   </span>
                 )}
@@ -103,7 +100,7 @@ const VerifyingPage = ({ onComplete }) => {
 
         {allDone && (
           <p style={{
-            color: '#10b981', fontSize: '0.9rem', fontWeight: '700',
+            color: '#10b981', fontSize: '0.9rem', fontWeight: '500',
             marginTop: 28, animation: 'fadeInUp 0.5s ease'
           }}>
             Redirecting to your dashboard…

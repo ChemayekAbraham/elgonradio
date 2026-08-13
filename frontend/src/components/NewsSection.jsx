@@ -18,17 +18,17 @@ const NewsSection = ({ newsArticles }) => {
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
           <span style={{
             color: 'var(--color-red)',
-            fontWeight: '800',
+            fontWeight: '600',
             fontSize: '0.9rem',
             letterSpacing: '1px',
             textTransform: 'uppercase'
           }}>
-            STAY INFORMED
+            📰 STAY INFORMED
           </span>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: '800', color: 'var(--color-dark)', margin: '8px 0' }}>
+          <h2 style={{ fontSize: '2.5rem', fontWeight: '700', color: 'var(--color-dark)', margin: '8px 0' }}>
             Latest News & Station Updates
           </h2>
-          <p style={{ color: 'var(--color-gray)', fontSize: '1.1rem' }}>
+          <p style={{ color: 'var(--color-gray)', fontSize: '1.1rem', fontWeight: '400' }}>
             Local updates, broadcasting milestones, and community stories.
           </p>
         </div>
@@ -62,13 +62,13 @@ const NewsSection = ({ newsArticles }) => {
 
               <div style={{ padding: '24px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
-                  <span style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--color-red)' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--color-red)' }}>
                     📅 {article.date}
                   </span>
-                  <h3 style={{ fontSize: '1.3rem', fontWeight: '800', color: 'var(--color-dark)', margin: '8px 0 12px' }}>
+                  <h3 style={{ fontSize: '1.3rem', fontWeight: '600', color: 'var(--color-dark)', margin: '8px 0 12px' }}>
                     {article.title}
                   </h3>
-                  <p style={{ color: 'var(--color-gray)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '14px' }}>
+                  <p style={{ color: 'var(--color-gray)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '14px', fontWeight: '400' }}>
                     {article.summary}
                   </p>
 
@@ -81,7 +81,8 @@ const NewsSection = ({ newsArticles }) => {
                       fontSize: '0.9rem',
                       lineHeight: '1.6',
                       color: 'var(--color-dark)',
-                      marginBottom: '14px'
+                      marginBottom: '14px',
+                      fontWeight: '400'
                     }}>
                       {article.details}
                     </div>
@@ -98,13 +99,13 @@ const NewsSection = ({ newsArticles }) => {
                     borderRadius: '20px',
                     padding: '8px 18px',
                     fontSize: '0.88rem',
-                    fontWeight: '700',
+                    fontWeight: '600',
                     cursor: 'pointer',
                     alignSelf: 'flex-start',
                     transition: 'var(--transition)'
                   }}
                 >
-                  {expandedId === article.id ? 'Close Story ▲' : 'Read Full Story →'}
+                  {expandedId === article.id ? 'Close Story' : 'Read Full Story'}
                 </button>
               </div>
             </div>

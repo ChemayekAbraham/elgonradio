@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 
-const Navbar = ({ activeTab, setActiveTab, onOpenContact }) => {
+const Navbar = ({ activeTab, setActiveTab, onOpenContact, onRateCardClick }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navItems = [
     { id: 'home', label: 'Home' },
     { id: 'about', label: 'About Us' },
-    { id: 'listen', label: 'Listen Now' },
-    { id: 'programmes', label: 'Programmes' },
-    { id: 'team', label: 'Team' },
-    { id: 'news', label: 'News' },
-    { id: 'feedback', label: 'Feedback' },
+    { id: 'listen', label: '📻 Listen Live' },
+    { id: 'news', label: '📰 News' },
+    { id: 'programmes', label: '📅 Programmes' },
+    { id: 'team', label: '🎙️ Presenters' },
+    { id: 'feedback', label: '💬 Feedback' },
   ];
 
   const handleNavClick = (id) => {
@@ -57,7 +57,7 @@ const Navbar = ({ activeTab, setActiveTab, onOpenContact }) => {
             border: '2px solid var(--color-red)'
           }} 
         />
-        <h1 style={{ fontSize: '1.35rem', fontWeight: '800', color: 'var(--color-red)', margin: 0, letterSpacing: '-0.5px' }}>
+        <h1 style={{ fontSize: '1.35rem', fontWeight: '700', color: 'var(--color-red)', margin: 0, letterSpacing: '-0.5px' }}>
           ELGON <span style={{ color: 'var(--color-dark)' }}>RADIO</span>
         </h1>
       </div>
@@ -71,8 +71,8 @@ const Navbar = ({ activeTab, setActiveTab, onOpenContact }) => {
             style={{
               background: 'none',
               border: 'none',
-              fontSize: '0.95rem',
-              fontWeight: activeTab === item.id ? '700' : '600',
+              fontSize: '0.92rem',
+              fontWeight: activeTab === item.id ? '600' : '400',
               color: activeTab === item.id ? 'var(--color-red)' : 'var(--color-gray)',
               cursor: 'pointer',
               padding: '6px 12px',
@@ -94,7 +94,7 @@ const Navbar = ({ activeTab, setActiveTab, onOpenContact }) => {
             padding: '8px 18px',
             borderRadius: '20px',
             fontWeight: '600',
-            fontSize: '0.9rem',
+            fontSize: '0.88rem',
             cursor: 'pointer',
             boxShadow: '0 4px 10px rgba(230,0,0,0.3)',
             transition: 'var(--transition)'
@@ -143,7 +143,7 @@ const Navbar = ({ activeTab, setActiveTab, onOpenContact }) => {
                 padding: '12px 16px',
                 borderRadius: '10px',
                 fontSize: '1rem',
-                fontWeight: activeTab === item.id ? '700' : '600',
+                fontWeight: activeTab === item.id ? '600' : '400',
                 color: activeTab === item.id ? 'var(--color-red)' : 'var(--color-dark)',
                 cursor: 'pointer',
                 display: 'flex',
@@ -165,7 +165,7 @@ const Navbar = ({ activeTab, setActiveTab, onOpenContact }) => {
               border: 'none',
               padding: '14px',
               borderRadius: '12px',
-              fontWeight: '700',
+              fontWeight: '600',
               fontSize: '1rem',
               cursor: 'pointer',
               textAlign: 'center',

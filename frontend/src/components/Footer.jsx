@@ -32,36 +32,44 @@ const Footer = ({ onNavClick }) => {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
             <img src="/elgon-radio-logo.jpg" alt="Elgon Radio 95.4 FM Logo" style={{ height: '52px', width: '52px', borderRadius: '50%', objectFit: 'contain', border: '2px solid var(--accent-gold)' }} />
-            <h2 style={{ fontSize: '1.8rem', fontWeight: '800', margin: 0 }}>
+            <h2 style={{ fontSize: '1.8rem', fontWeight: '700', margin: 0 }}>
               ELGON <span style={{ color: 'var(--color-light)' }}>RADIO</span>
             </h2>
           </div>
-          <p style={{ fontSize: '0.92rem', lineHeight: '1.7', color: '#f1f5f9' }}>
+          <p style={{ fontSize: '0.92rem', lineHeight: '1.7', color: '#f1f5f9', fontWeight: '400' }}>
             Elgon Radio 95.4 FM (Elgon FM) is a licensed private independent commercial radio station (UCC Reg No. 125005, Est. 2009) delivering 70% Kupsabiny programming, balanced news, and quality entertainment across 14 districts in eastern Uganda.
           </p>
         </div>
 
         {/* Col 2 */}
         <div>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '16px', color: 'var(--accent-gold)' }}>
+          <h3 style={{ fontSize: '1.1rem', fontWeight: '600', marginBottom: '16px', color: 'var(--accent-gold)' }}>
             Quick Navigation
           </h3>
           <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {['home', 'about', 'listen', 'programmes', 'team', 'news', 'feedback'].map((tab) => (
-              <li key={tab}>
+            {[
+              { id: 'home', label: 'Home' },
+              { id: 'about', label: 'About Us' },
+              { id: 'listen', label: '📻 Listen Live' },
+              { id: 'news', label: '📰 News' },
+              { id: 'programmes', label: '📅 Programmes' },
+              { id: 'team', label: '🎙️ Presenters' },
+              { id: 'feedback', label: '💬 Feedback' }
+            ].map((tab) => (
+              <li key={tab.id}>
                 <button
-                  onClick={() => onNavClick(tab)}
+                  onClick={() => onNavClick(tab.id)}
                   style={{
                     backgroundColor: 'transparent',
                     border: 'none',
                     color: 'var(--color-light)',
                     fontSize: '0.9rem',
-                    fontWeight: '600',
+                    fontWeight: '400',
                     cursor: 'pointer',
                     textTransform: 'capitalize'
                   }}
                 >
-                  › {tab === 'listen' ? 'Listen Live' : tab === 'about' ? 'About Us' : tab}
+                  {tab.label}
                 </button>
               </li>
             ))}
@@ -70,15 +78,15 @@ const Footer = ({ onNavClick }) => {
 
         {/* Col 3 */}
         <div>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '16px', color: 'var(--accent-gold)' }}>
+          <h3 style={{ fontSize: '1.1rem', fontWeight: '600', marginBottom: '16px', color: 'var(--accent-gold)' }}>
             Official Contact Info
           </h3>
-          <p style={{ fontSize: '0.88rem', lineHeight: '1.8', color: '#f1f5f9' }}>
-            <strong>Location:</strong> Masha Road, Senior Quarters, Central Division, Kapchorwa Municipality; P.O. Box 11 Kapchorwa<br />
-            <strong>Station Manager (Mr. Barashaki Roger):</strong> +256 776 042 121 / +256 701 371 616<br />
-            <strong>Director (Mr. Pkweshek Victor):</strong> +256 776 425 664<br />
-            <strong>Official Email:</strong> elgonradio@gmail.com<br />
-            <strong>Frequency:</strong> 95.4 FM (Elgon FM)
+          <p style={{ fontSize: '0.88rem', lineHeight: '1.8', color: '#f1f5f9', fontWeight: '400' }}>
+            📍 <strong>Location:</strong> Masha Road, Senior Quarters, Central Division, Kapchorwa Municipality; P.O. Box 11 Kapchorwa<br />
+            📞 <strong>Station Manager (Mr. Barashaki Roger):</strong> +256 776 042 121 / +256 701 371 616<br />
+            👤 <strong>Director (Mr. Pkweshek Victor):</strong> +256 776 425 664<br />
+            📧 <strong>Official Email:</strong> elgonradio@gmail.com<br />
+            📻 <strong>Frequency:</strong> 95.4 FM (Elgon FM)
           </p>
         </div>
       </div>
@@ -92,7 +100,8 @@ const Footer = ({ onNavClick }) => {
         borderTop: '1px solid rgba(255,255,255,0.2)',
         textAlign: 'center',
         fontSize: '0.88rem',
-        color: '#e2e8f0'
+        color: '#e2e8f0',
+        fontWeight: '400'
       }}>
         <p>© 2026 Elgon Radio 95.4 FM Kapchorwa. All rights reserved. (UCC Reg No: 125005)</p>
         <p style={{ marginTop: '6px' }}>

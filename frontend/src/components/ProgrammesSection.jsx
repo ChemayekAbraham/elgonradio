@@ -30,7 +30,7 @@ const ProgrammesSection = ({ programmesData }) => {
     }}>
       <div style={{ maxWidth: '1200px', width: '100%' }}>
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: '800', color: 'var(--color-dark)', marginBottom: '10px' }}>
+          <h2 style={{ fontSize: '2.5rem', fontWeight: '700', color: 'var(--color-dark)', marginBottom: '10px' }}>
             Station Programmes & Schedule
           </h2>
           <p style={{ color: 'var(--color-gray)', fontSize: '1.1rem' }}>
@@ -54,7 +54,7 @@ const ProgrammesSection = ({ programmesData }) => {
                 padding: '8px 20px',
                 border: 'none',
                 borderRadius: '20px',
-                fontWeight: '700',
+                fontWeight: '600',
                 fontSize: '0.9rem',
                 cursor: 'pointer',
                 backgroundColor: activeTab === 'daily' ? 'var(--color-red)' : 'transparent',
@@ -71,7 +71,7 @@ const ProgrammesSection = ({ programmesData }) => {
                 padding: '8px 20px',
                 border: 'none',
                 borderRadius: '20px',
-                fontWeight: '700',
+                fontWeight: '600',
                 fontSize: '0.9rem',
                 cursor: 'pointer',
                 backgroundColor: activeTab === 'news' ? 'var(--color-red)' : 'transparent',
@@ -88,7 +88,7 @@ const ProgrammesSection = ({ programmesData }) => {
                 padding: '8px 20px',
                 border: 'none',
                 borderRadius: '20px',
-                fontWeight: '700',
+                fontWeight: '600',
                 fontSize: '0.9rem',
                 cursor: 'pointer',
                 backgroundColor: activeTab === 'special' ? 'var(--color-red)' : 'transparent',
@@ -134,10 +134,10 @@ const ProgrammesSection = ({ programmesData }) => {
                     />
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--color-red)', textTransform: 'uppercase' }}>
-                      🕒 {prog.time}
+                    <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--color-red)', textTransform: 'uppercase' }}>
+                      {prog.time}
                     </span>
-                    <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--color-dark)', margin: 0 }}>
+                    <h3 style={{ fontSize: '1.15rem', fontWeight: '600', color: 'var(--color-dark)', margin: 0 }}>
                       {prog.title}
                     </h3>
                   </div>
@@ -173,13 +173,13 @@ const ProgrammesSection = ({ programmesData }) => {
                   borderRadius: '20px',
                   padding: '8px 16px',
                   fontSize: '0.85rem',
-                  fontWeight: '700',
+                  fontWeight: '600',
                   cursor: 'pointer',
                   alignSelf: 'flex-start',
                   transition: 'var(--transition)'
                 }}
               >
-                {expandedId === prog.id ? 'Close Details ▲' : 'Show Full Schedule →'}
+                {expandedId === prog.id ? 'Close Details' : 'Show Full Schedule'}
               </button>
             </div>
           ))}

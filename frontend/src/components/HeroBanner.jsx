@@ -1,12 +1,30 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
-const HeroBanner = ({ onListenClick, onAboutClick, onRateCardClick }) => {
+const HeroBanner = ({ onListenClick, onAboutClick }) => {
+  const [cmsHero, setCmsHero] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/cms/settings')
+      .then(res => res.json())
+      .then(data => {
+        if (data.hero) setCmsHero(data.hero);
+      })
+      .catch(() => {});
+  }, []);
+
+  const badge = cmsHero?.badge || '📻 95.4 FM ELGON FM';
+  const headline = cmsHero?.headline || 'For Accurate Information, Entertainment & Education';
+  const subtitle = cmsHero?.subtitle || 'Kapchorwa\'s leading commercial radio station broadcasting across Sebei, Karamoja, Teso & Bugisu regions.';
+  const primaryCta = cmsHero?.primaryCtaText || 'Tune In (95.4 FM)';
+  const secondaryCta = cmsHero?.secondaryCtaText || 'About Station';
+  const bgImg = cmsHero?.image ? `/${cmsHero.image}` : '/background-optimized.webp';
+
   return (
     <div style={{
       position: 'relative',
-      minHeight: '85vh',
+      minHeight: '82vh',
       marginTop: '60px',
-      backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.75)), url('/background-optimized.webp')`,
+      backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.75)), url('${bgImg}')`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
       display: 'flex',
@@ -30,8 +48,8 @@ const HeroBanner = ({ onListenClick, onAboutClick, onRateCardClick }) => {
           border: 'none',
           padding: '10px 20px',
           borderRadius: '30px',
-          fontWeight: '700',
-          fontSize: '0.95rem',
+          fontWeight: '600',
+          fontSize: '0.9rem',
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
@@ -51,54 +69,42 @@ const HeroBanner = ({ onListenClick, onAboutClick, onRateCardClick }) => {
       <div className="fade-in-section" style={{ maxWidth: '850px' }}>
         <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '14px', flexWrap: 'wrap' }}>
           <span style={{
-            backgroundColor: 'var(--color-red)',
-            color: '#ffffff',
-            padding: '4px 14px',
-            borderRadius: '20px',
-            fontSize: '0.8rem',
-            fontWeight: '800',
-            letterSpacing: '1px',
-            textTransform: 'uppercase'
-          }}>
-            UCC REG NO: 125005
-          </span>
-          <span style={{
             backgroundColor: 'rgba(245, 158, 11, 0.2)',
             color: 'var(--accent-gold)',
             padding: '4px 14px',
             borderRadius: '20px',
             fontSize: '0.8rem',
-            fontWeight: '800',
+            fontWeight: '600',
             border: '1px solid rgba(245, 158, 11, 0.4)'
           }}>
-            95.4 FM ELGON FM
+            {badge}
           </span>
         </div>
 
         <h2 style={{ 
-          fontSize: '2.8rem', 
-          fontWeight: '800', 
+          fontSize: '2.6rem', 
+          fontWeight: '700', 
           textTransform: 'uppercase', 
-          letterSpacing: '1px',
+          letterSpacing: '0.5px',
           marginBottom: '16px',
           textShadow: '0 2px 10px rgba(0,0,0,0.3)',
           lineHeight: '1.2'
         }}>
-          For Accurate Information, Entertainment & Education
+          {headline}
         </h2>
         <p style={{ 
-          fontSize: '1.15rem', 
+          fontSize: '1.1rem', 
           fontWeight: '400', 
           marginBottom: '32px',
           color: '#e2e8f0',
           lineHeight: '1.6'
         }}>
-          KAPCHORWA'S LEADING COMMERCIAL RADIO STATION BROADCASTING ACROSS SEBEI, KARAMOJA, TESO & BUGISU REGIONS.
+          {subtitle}
         </p>
 
         <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
           <button 
-            onClick={onAboutClick}
+            onClick={onListenClick}
             className="motion-button"
             style={{
               backgroundColor: 'var(--color-red)',
@@ -106,52 +112,29 @@ const HeroBanner = ({ onListenClick, onAboutClick, onRateCardClick }) => {
               border: 'none',
               borderRadius: '30px',
               padding: '14px 28px',
-              fontSize: '0.98rem',
-              fontWeight: '700',
+              fontSize: '0.95rem',
+              fontWeight: '600',
               cursor: 'pointer',
-              boxShadow: '0 4px 15px rgba(230,0,0,0.4)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '8px',
+              boxShadow: '0 4px 14px rgba(230,0,0,0.35)',
               transition: 'var(--transition)'
             }}
           >
-            Station Profile <span>↓</span>
+            {primaryCta}
           </button>
-
           <button 
-            onClick={onRateCardClick}
-            className="motion-button"
-            style={{
-              backgroundColor: 'var(--accent-gold)',
-              color: '#0f172a',
-              border: 'none',
-              borderRadius: '30px',
-              padding: '14px 28px',
-              fontSize: '0.98rem',
-              fontWeight: '800',
-              cursor: 'pointer',
-              boxShadow: '0 4px 15px rgba(245, 158, 11, 0.4)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              transition: 'var(--transition)'
-            }}
-          >
-            📋 Advertising Rates
-          </button>
-
-          <button 
-            onClick={onListenClick}
+            onClick={onAboutClick}
             className="motion-button"
             style={{
               backgroundColor: 'transparent',
               color: 'var(--color-light)',
-              border: '2px solid var(--color-light)',
+              border: '2px solid rgba(255, 255, 255, 0.8)',
               borderRadius: '30px',
               padding: '14px 28px',
-              fontSize: '0.98rem',
-              fontWeight: '700',
+              fontSize: '0.95rem',
+              fontWeight: '500',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
@@ -159,7 +142,7 @@ const HeroBanner = ({ onListenClick, onAboutClick, onRateCardClick }) => {
               transition: 'var(--transition)'
             }}
           >
-            Tune In (95.4 FM) <span>→</span>
+            {secondaryCta}
           </button>
         </div>
       </div>

@@ -29,7 +29,7 @@ const ContactModal = ({ isOpen, onClose }) => {
       if (data.success) {
         setStatusMsg({ 
           type: 'success', 
-          text: '✓ Message sent! Your request has been routed to elgonradio@gmail.com and station management.' 
+          text: 'Message sent! Your request has been routed to elgonradio@gmail.com and station management.' 
         });
         setFormData({ name: '', email: '', phone: '', subject: 'Advertising Booking Inquiry', message: '' });
         setTimeout(() => {
@@ -39,7 +39,7 @@ const ContactModal = ({ isOpen, onClose }) => {
       } else {
         setStatusMsg({ type: 'error', text: data.error || 'Submission failed.' });
       }
-    } catch (err) {
+    } catch {
       setStatusMsg({ type: 'error', text: 'Server connection error.' });
     } finally {
       setSubmitting(false);
@@ -48,7 +48,7 @@ const ContactModal = ({ isOpen, onClose }) => {
 
   return (
     <>
-      {/* Floating envelope icon trigger button */}
+      {/* Floating envelope trigger button */}
       <button
         onClick={isOpen ? onClose : () => isOpen || onClose(true)}
         aria-label="Open contact form"
@@ -72,7 +72,10 @@ const ContactModal = ({ isOpen, onClose }) => {
           transition: 'var(--transition)'
         }}
       >
-        ✉
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+          <polyline points="22,6 12,13 2,6"></polyline>
+        </svg>
       </button>
 
       {/* Contact Modal Window */}
@@ -132,16 +135,16 @@ const ContactModal = ({ isOpen, onClose }) => {
                 style={{ width: '42px', height: '42px', borderRadius: '50%', border: '2px solid var(--color-red)' }} 
               />
               <div>
-                <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--color-dark)', margin: 0 }}>
+                <h2 style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--color-dark)', margin: 0 }}>
                   Contact Elgon Radio
                 </h2>
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-red)', fontWeight: '700' }}>
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-red)', fontWeight: '500' }}>
                   Target Inbox: elgonradio@gmail.com
                 </span>
               </div>
             </div>
 
-            <p style={{ fontSize: '0.9rem', color: 'var(--color-gray)', marginBottom: '20px' }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--color-gray)', marginBottom: '20px', fontWeight: '400' }}>
               Send an inquiry or message directly to Station Manager Mr. Barashaki Roger & team.
             </p>
 
@@ -151,7 +154,7 @@ const ContactModal = ({ isOpen, onClose }) => {
                 borderRadius: '8px',
                 marginBottom: '18px',
                 fontSize: '0.9rem',
-                fontWeight: '700',
+                fontWeight: '500',
                 backgroundColor: statusMsg.type === 'success' ? '#dcfce7' : '#fee2e2',
                 color: statusMsg.type === 'success' ? '#166534' : '#991b1b',
                 borderLeft: `4px solid ${statusMsg.type === 'success' ? '#10b981' : '#ef4444'}`
@@ -162,7 +165,7 @@ const ContactModal = ({ isOpen, onClose }) => {
 
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
                   Full Name *
                 </label>
                 <input
@@ -177,7 +180,7 @@ const ContactModal = ({ isOpen, onClose }) => {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
                     Email Address *
                   </label>
                   <input
@@ -190,7 +193,7 @@ const ContactModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
                     Phone Contact
                   </label>
                   <input
@@ -204,7 +207,7 @@ const ContactModal = ({ isOpen, onClose }) => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
                   Inquiry Subject *
                 </label>
                 <select
@@ -216,12 +219,12 @@ const ContactModal = ({ isOpen, onClose }) => {
                   <option value="Talk Show Airtime Inquiry">🎙️ Radio Talk Show Package Booking</option>
                   <option value="News Bulletin Sponsorship">📰 News Bulletin / Headlines Sponsorship</option>
                   <option value="General Inquiry">✉️ General Station Inquiry</option>
-                  <option value="News Tip">📰 News Tip / Community Report</option>
+                  <option value="News Tip">💬 News Tip / Community Report</option>
                 </select>
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--color-dark)', display: 'block', marginBottom: '4px' }}>
                   Message *
                 </label>
                 <textarea
@@ -243,15 +246,15 @@ const ContactModal = ({ isOpen, onClose }) => {
                   border: 'none',
                   borderRadius: '25px',
                   padding: '14px',
-                  fontWeight: '800',
-                  fontSize: '0.98rem',
+                  fontWeight: '600',
+                  fontSize: '0.95rem',
                   cursor: submitting ? 'not-allowed' : 'pointer',
                   marginTop: '8px',
                   boxShadow: '0 4px 14px rgba(230,0,0,0.3)',
                   transition: 'var(--transition)'
                 }}
               >
-                {submitting ? 'Routing Message to elgonradio@gmail.com...' : '✉️ Send Message to Station →'}
+                {submitting ? 'Routing Message to elgonradio@gmail.com...' : '✉️ Send Message to Station'}
               </button>
             </form>
           </div>
@@ -267,6 +270,7 @@ const inputStyle = {
   borderRadius: '8px',
   border: '1.5px solid #cbd5e1',
   fontSize: '0.92rem',
+  fontWeight: '400',
   backgroundColor: '#f8fafc',
   outline: 'none',
   boxSizing: 'border-box'

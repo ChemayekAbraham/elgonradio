@@ -5,13 +5,13 @@ const Step = ({ num, label, active, done }) => (
     <div style={{
       width: 28, height: 28, borderRadius: '50%', display: 'flex',
       alignItems: 'center', justifyContent: 'center',
-      fontSize: '0.75rem', fontWeight: '800',
+      fontSize: '0.75rem', fontWeight: '600',
       backgroundColor: done ? '#10b981' : active ? '#e60000' : 'rgba(255,255,255,0.07)',
       border: `2px solid ${done ? '#10b981' : active ? '#e60000' : 'rgba(255,255,255,0.12)'}`,
       color: done || active ? '#fff' : '#374151', transition: 'all 0.4s'
     }}>{done ? '✓' : num}</div>
     <span style={{
-      fontSize: '0.8rem', fontWeight: '700',
+      fontSize: '0.8rem', fontWeight: '500',
       color: done ? '#10b981' : active ? '#ffffff' : '#374151', transition: 'color 0.4s'
     }}>{label}</span>
   </div>
@@ -21,17 +21,15 @@ const MFAPage = ({ email, mfaCode, onSuccess, onBack }) => {
   const [digits, setDigits]   = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
-  const [timeLeft, setTimeLeft] = useState(300); // 5 min
+  const [timeLeft, setTimeLeft] = useState(300);
   const inputRefs = useRef([]);
 
-  // Countdown timer
   useEffect(() => {
     if (timeLeft <= 0) return;
     const t = setInterval(() => setTimeLeft(p => Math.max(0, p - 1)), 1000);
     return () => clearInterval(t);
   }, [timeLeft]);
 
-  // Focus first input on mount
   useEffect(() => { inputRefs.current[0]?.focus(); }, []);
 
   const handleDigitChange = (idx, val) => {
@@ -112,21 +110,14 @@ const MFAPage = ({ email, mfaCode, onSuccess, onBack }) => {
           boxShadow: '0 32px 80px rgba(0,0,0,0.5)'
         }}>
 
-          {/* Icon + header */}
+          {/* Header */}
           <div style={{ textAlign: 'center', marginBottom: 32 }}>
-            <div style={{
-              width: 80, height: 80, borderRadius: '50%',
-              background: 'linear-gradient(135deg, rgba(230,0,0,0.18), rgba(230,0,0,0.04))',
-              border: '2px solid rgba(230,0,0,0.28)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              margin: '0 auto 20px', fontSize: '2rem'
-            }}>🔐</div>
-            <h2 style={{ color: '#ffffff', fontSize: '1.85rem', fontWeight: '800', marginBottom: 8 }}>
-              Two-Factor Authentication
+            <h2 style={{ color: '#ffffff', fontSize: '1.85rem', fontWeight: '700', marginBottom: 8 }}>
+              🔐 Two-Factor Authentication
             </h2>
-            <p style={{ color: '#4b5563', fontSize: '0.9rem', lineHeight: 1.5 }}>
+            <p style={{ color: '#4b5563', fontSize: '0.9rem', lineHeight: 1.5, fontWeight: '400' }}>
               Enter the 6-digit security code sent to<br />
-              <strong style={{ color: '#94a3b8' }}>{email}</strong>
+              <strong style={{ color: '#94a3b8', fontWeight: '500' }}>{email}</strong>
             </p>
           </div>
 
@@ -137,11 +128,10 @@ const MFAPage = ({ email, mfaCode, onSuccess, onBack }) => {
             borderRadius: 16, padding: '18px 22px', marginBottom: 28
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-              <span>📧</span>
               <span style={{
                 color: '#10b981', fontSize: '0.75rem',
-                fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase'
-              }}>Simulated Email — Demo Mode</span>
+                fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase'
+              }}>📧 Simulated Email — Demo Mode</span>
             </div>
             <div style={{
               backgroundColor: 'rgba(255,255,255,0.04)',
@@ -149,13 +139,13 @@ const MFAPage = ({ email, mfaCode, onSuccess, onBack }) => {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               gap: 16
             }}>
-              <span style={{ color: '#64748b', fontSize: '0.85rem', flexShrink: 0 }}>Your security code:</span>
+              <span style={{ color: '#64748b', fontSize: '0.85rem', flexShrink: 0, fontWeight: '400' }}>Your security code:</span>
               <span style={{
-                color: '#ffffff', fontSize: '1.8rem', fontWeight: '900',
+                color: '#ffffff', fontSize: '1.8rem', fontWeight: '700',
                 letterSpacing: '8px', fontFamily: 'monospace'
               }}>{mfaCode}</span>
             </div>
-            <p style={{ color: '#1e3a5f', fontSize: '0.74rem', marginTop: 10 }}>
+            <p style={{ color: '#1e3a5f', fontSize: '0.74rem', marginTop: 10, fontWeight: '400' }}>
               In production, this code is sent to your registered email. Expires in {fmt(timeLeft)}.
             </p>
           </div>
@@ -167,10 +157,10 @@ const MFAPage = ({ email, mfaCode, onSuccess, onBack }) => {
               border: '1px solid rgba(239,68,68,0.22)',
               color: '#fca5a5', padding: '12px 16px',
               borderRadius: 10, marginBottom: 22,
-              fontSize: '0.88rem', fontWeight: '600',
+              fontSize: '0.88rem', fontWeight: '400',
               display: 'flex', gap: 8
             }}>
-              <span>⚠️</span><span>{error}</span>
+              <span>{error}</span>
             </div>
           )}
 
@@ -187,7 +177,7 @@ const MFAPage = ({ email, mfaCode, onSuccess, onBack }) => {
                 onKeyDown={e => handleKeyDown(i, e)}
                 style={{
                   width: 54, height: 66, textAlign: 'center',
-                  fontSize: '1.7rem', fontWeight: '900',
+                  fontSize: '1.7rem', fontWeight: '700',
                   fontFamily: 'monospace',
                   backgroundColor: d ? 'rgba(230,0,0,0.1)' : 'rgba(255,255,255,0.04)',
                   border: `2px solid ${d ? 'rgba(230,0,0,0.45)' : 'rgba(255,255,255,0.1)'}`,
@@ -203,14 +193,14 @@ const MFAPage = ({ email, mfaCode, onSuccess, onBack }) => {
           {/* Timer expired */}
           {timeLeft === 0 ? (
             <div style={{ textAlign: 'center', marginBottom: 16 }}>
-              <span style={{ color: '#ef4444', fontWeight: '700', fontSize: '0.9rem' }}>
-                ⏰ Code expired.{' '}
+              <span style={{ color: '#ef4444', fontWeight: '400', fontSize: '0.9rem' }}>
+                Code expired.{' '}
               </span>
               <button
                 onClick={onBack}
-                style={{ background: 'none', border: 'none', color: '#e60000', cursor: 'pointer', fontWeight: '800', fontSize: '0.9rem' }}
+                style={{ background: 'none', border: 'none', color: '#e60000', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem' }}
               >
-                Return to Login →
+                Return to Login
               </button>
             </div>
           ) : (
@@ -224,13 +214,13 @@ const MFAPage = ({ email, mfaCode, onSuccess, onBack }) => {
                   : 'rgba(255,255,255,0.04)',
                 border: 'none', borderRadius: 12,
                 color: codeComplete && !loading ? '#ffffff' : '#374151',
-                fontSize: '1rem', fontWeight: '800',
+                fontSize: '1rem', fontWeight: '600',
                 cursor: !codeComplete || loading ? 'not-allowed' : 'pointer',
                 boxShadow: codeComplete && !loading ? '0 6px 24px rgba(230,0,0,0.32)' : 'none',
                 transition: 'all 0.3s', letterSpacing: '0.3px'
               }}
             >
-              {loading ? '⟳  Verifying…' : '🔓  Verify & Access Dashboard'}
+              {loading ? 'Verifying…' : 'Verify & Access Dashboard'}
             </button>
           )}
 
@@ -240,12 +230,12 @@ const MFAPage = ({ email, mfaCode, onSuccess, onBack }) => {
               display: 'block', width: '100%', background: 'none', border: 'none',
               color: '#2d3748', fontSize: '0.85rem', cursor: 'pointer',
               textAlign: 'center', marginTop: 16, padding: '8px',
-              transition: 'color 0.2s'
+              transition: 'color 0.2s', fontWeight: '400'
             }}
             onMouseEnter={e => e.target.style.color = '#64748b'}
             onMouseLeave={e => e.target.style.color = '#2d3748'}
           >
-            ← Back to Login
+            Back to Login
           </button>
         </div>
       </div>

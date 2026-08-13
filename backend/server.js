@@ -986,40 +986,213 @@ app.get('/api/stream/now-playing', async (req, res) => {
   }
 });
 
-// ── GET /api/stream/config ─────────────────────────────────────
-// Returns broadcaster setup instructions (for staff portal / admin)
-app.get('/api/stream/config', (req, res) => {
-  const ICECAST_URL = process.env.ICECAST_URL || 'http://localhost:8000';
-  const host = new URL(ICECAST_URL).hostname;
-  res.json({
-    station:   'Elgon Radio 95.4 FM',
-    streamUrl: process.env.STREAM_URL || `${ICECAST_URL}/elgon-radio`,
-    broadcaster: {
-      // ── Option A: Connect directly to Icecast (simple, no Auto-DJ) ──
-      direct: {
-        label:    'Direct to Icecast (simple mode)',
-        server:   host,
-        port:     8000,
-        mount:    '/elgon-radio',
-        username: 'source',
-        password: '(ask station manager for password)',
-        format:   'MP3 128kbps',
-      },
-      // ── Option B: Connect to Liquidsoap Harbor (full Auto-DJ support) ──
-      harbor: {
-        label:    'Via Liquidsoap (recommended — Auto-DJ support)',
-        server:   host,
-        port:     8001,
-        mount:    '/live',
-        password: '(ask station manager for password)',
-        format:   'MP3 128kbps',
-      },
-    },
-    softwareOptions: ['BUTT (Broadcast Using This Tool)', 'Mixxx', 'FFmpeg'],
-    adminPanel: `${ICECAST_URL}/admin`,
+// ═══════════════════════════════════════════════════════════════
+//  🌐  WEBSITE MANAGEMENT & CMS API ENDPOINTS
+// ═══════════════════════════════════════════════════════════════
+
+let cmsSettings = {
+  hero: {
+    badge: "95.4 FM — KAPCHORWA, UGANDA",
+    headline: "We Inform To Inspire",
+    subtitle: "Broadcasting crystal clear audio, balanced news, 70% Kupsabiny programming, and quality entertainment across 14 districts in eastern Uganda.",
+    image: "background10.jpg",
+    primaryCtaText: "Tune In Live",
+    primaryCtaLink: "#listen-section",
+    secondaryCtaText: "Station Profile",
+    secondaryCtaLink: "#about"
+  },
+  live: {
+    statusText: "Broadcasting Live on 95.4 & 101.5 FM",
+    listenLiveTitle: "LISTEN LIVE TO ELGON RADIO",
+    streamNotice: "We broadcast 24/7 — tune in on FM 95.4 or listen live anywhere in the world."
+  },
+  branding: {
+    stationName: "Elgon Radio 95.4 FM",
+    tagline: "We Inform To Inspire",
+    logoUrl: "/elgon-radio-logo.jpg",
+    contactEmail: "elgonradio@gmail.com",
+    phone1: "+256 (0) 776 042 121",
+    phone2: "+256 (0) 701 371 616",
+    address: "Masha Road, Senior Quarters, Central Division, Kapchorwa Municipality; P.O. Box 11 Kapchorwa",
+    copyrightText: "© 2026 Elgon Radio 95.4 FM Kapchorwa. All rights reserved. (UCC Reg No: 125005)"
+  },
+  seo: {
+    pageTitle: "Elgon Radio 95.4 FM | We Inform To Inspire — Kapchorwa, Uganda",
+    metaDescription: "Elgon Radio 95.4 FM (UCC Reg No. 125005) is Kapchorwa's premier radio station broadcasting news, talk shows, 70% Kupsabiny programming, and entertainment across eastern Uganda.",
+    keywords: "Elgon Radio, 95.4 FM, Kapchorwa Radio, Kupsabiny, Uganda Radio, Live Radio Stream",
+    ogTitle: "Elgon Radio 95.4 FM Kapchorwa",
+    ogDescription: "Official Live Broadcast & News Portal of Elgon Radio 95.4 FM Uganda",
+    ogImage: "/elgon-radio-logo.jpg"
+  },
+  pages: [
+    { id: 'home', title: 'Home Page', path: '/', status: 'Published', seoTitle: 'Elgon Radio 95.4 FM — Home', seoDesc: 'Official homepage of Elgon Radio 95.4 FM Kapchorwa.' },
+    { id: 'about', title: 'About Station', path: '#about', status: 'Published', seoTitle: 'About Elgon Radio 95.4 FM', seoDesc: 'Licensed private independent commercial radio station Est. 2009.' },
+    { id: 'schedule', title: 'Show Schedule', path: '#schedule', status: 'Published', seoTitle: 'Program Guide & Schedule', seoDesc: 'Weekly broadcast schedule for Elgon FM 95.4.' },
+    { id: 'news', title: 'News Bulletins', path: '#news', status: 'Published', seoTitle: 'Latest Elgon News & Bulletins', seoDesc: 'Community news, breaking updates, and station announcements.' },
+    { id: 'team', title: 'Presenters & Team', path: '#team', status: 'Published', seoTitle: 'Meet Our Presenters & DJs', seoDesc: 'The passionate voices of Elgon Radio.' }
+  ],
+  sectionOrder: [
+    { id: 'hero', name: 'Hero Banner', enabled: true },
+    { id: 'listen', name: 'Listen Live Radio Player', enabled: true },
+    { id: 'schedule', name: 'On-Air Program Schedule', enabled: true },
+    { id: 'news', name: 'Latest News & Bulletins', enabled: true },
+    { id: 'about', name: 'About Station Profile', enabled: true },
+    { id: 'team', name: 'Presenters & Team Roster', enabled: true },
+    { id: 'feedback', name: 'Listener Messages & Voice', enabled: true }
+  ],
+  lastUpdated: new Date().toISOString()
+};
+
+let cmsAnnouncements = [
+  {
+    id: 'ann-1',
+    title: '📢 LIVE ELECTION COVERAGE & COMMUNITY FORUM',
+    message: 'Tune in this Friday at 10:00 AM for the Elgon Region Leaders Forum broadcast live from Kapchorwa Town Hall.',
+    image: 'news-expanded-broadcasting.jpg',
+    startDate: '2026-08-01',
+    endDate: '2026-08-31',
+    active: true,
+    priority: 'high'
+  }
+];
+
+let cmsMediaLibrary = [
+  { id: 'med-1', name: 'Station Logo Header', filename: 'elgon-radio-logo.jpg', url: '/elgon-radio-logo.jpg', type: 'image', size: '124 KB', uploadedAt: '2026-08-10' },
+  { id: 'med-2', name: 'Main Broadcast Banner', filename: 'background10.jpg', url: '/background10.jpg', type: 'image', size: '450 KB', uploadedAt: '2026-08-10' },
+  { id: 'med-3', name: 'Studio News Room', filename: 'news-expanded-broadcasting.jpg', url: '/news-expanded-broadcasting.jpg', type: 'image', size: '380 KB', uploadedAt: '2026-08-11' },
+  { id: 'med-4', name: 'Morning Glory Show Cover', filename: 'morning-glory-show.jpg', url: '/morning-glory-show.jpg', type: 'image', size: '290 KB', uploadedAt: '2026-08-11' }
+];
+
+let cmsActivityLog = [
+  { id: 'act-1', staffName: 'DJ Shirley Beats', action: 'Updated Homepage Hero Title', details: 'Changed headline to "We Inform To Inspire"', timestamp: new Date().toISOString() },
+  { id: 'act-2', staffName: 'Barashaki Roger', action: 'Published News Bulletin', details: 'Added article "Elgon Radio Expands Signal Radius"', timestamp: new Date(Date.now() - 3600000).toISOString() }
+];
+
+// GET CMS Settings
+app.get('/api/cms/settings', (req, res) => {
+  res.json(cmsSettings);
+});
+
+// PUT CMS Settings
+app.put('/api/cms/settings', (req, res) => {
+  const { hero, live, branding, seo, pages, sectionOrder, staffName } = req.body;
+  if (hero) cmsSettings.hero = { ...cmsSettings.hero, ...hero };
+  if (live) cmsSettings.live = { ...cmsSettings.live, ...live };
+  if (branding) cmsSettings.branding = { ...cmsSettings.branding, ...branding };
+  if (seo) cmsSettings.seo = { ...cmsSettings.seo, ...seo };
+  if (pages) cmsSettings.pages = pages;
+  if (sectionOrder) cmsSettings.sectionOrder = sectionOrder;
+  
+  cmsSettings.lastUpdated = new Date().toISOString();
+
+  // Record audit activity log
+  cmsActivityLog.unshift({
+    id: 'act-' + Date.now(),
+    staffName: staffName || 'Staff Member',
+    action: 'Updated Website CMS Settings',
+    details: 'Modified homepage, branding, or SEO configurations',
+    timestamp: new Date().toISOString()
   });
+
+  res.json({ success: true, message: 'Website CMS settings published successfully!', settings: cmsSettings });
+});
+
+// Announcements CRUD
+app.get('/api/cms/announcements', (req, res) => {
+  res.json(cmsAnnouncements);
+});
+
+app.post('/api/cms/announcements', (req, res) => {
+  const { title, message, image, active, priority, staffName } = req.body;
+  if (!title || !message) {
+    return res.status(400).json({ success: false, error: 'Title and message are required.' });
+  }
+  const newAnn = {
+    id: 'ann-' + Date.now(),
+    title,
+    message,
+    image: image || 'news-expanded-broadcasting.jpg',
+    startDate: new Date().toISOString().split('T')[0],
+    endDate: '',
+    active: active !== undefined ? active : true,
+    priority: priority || 'normal'
+  };
+  cmsAnnouncements.unshift(newAnn);
+
+  cmsActivityLog.unshift({
+    id: 'act-' + Date.now(),
+    staffName: staffName || 'Staff Member',
+    action: 'Created Announcement',
+    details: `Created banner: "${title}"`,
+    timestamp: new Date().toISOString()
+  });
+
+  res.json({ success: true, message: 'Announcement created!', data: newAnn });
+});
+
+app.put('/api/cms/announcements/:id', (req, res) => {
+  const { id } = req.params;
+  const ann = cmsAnnouncements.find(a => a.id === id);
+  if (ann) {
+    Object.assign(ann, req.body);
+    res.json({ success: true, message: 'Announcement updated!', data: ann });
+  } else {
+    res.status(404).json({ success: false, error: 'Announcement not found.' });
+  }
+});
+
+app.delete('/api/cms/announcements/:id', (req, res) => {
+  const { id } = req.params;
+  const idx = cmsAnnouncements.findIndex(a => a.id === id);
+  if (idx !== -1) cmsAnnouncements.splice(idx, 1);
+  res.json({ success: true, message: 'Announcement removed.' });
+});
+
+// Media Library
+app.get('/api/cms/media', (req, res) => {
+  res.json(cmsMediaLibrary);
+});
+
+app.delete('/api/cms/media/:id', (req, res) => {
+  const { id } = req.params;
+  const idx = cmsMediaLibrary.findIndex(m => m.id === id);
+  if (idx !== -1) cmsMediaLibrary.splice(idx, 1);
+  res.json({ success: true, message: 'Media item deleted.' });
+});
+
+// Activity Log
+app.get('/api/cms/activity-log', (req, res) => {
+  res.json(cmsActivityLog);
+});
+
+// Testimonials / Listener Messages Approval Endpoint
+app.put('/api/testimonials/:id/status', async (req, res) => {
+  const { id } = req.params;
+  const { status, featured } = req.body; // 'approved', 'rejected', 'pending'
+
+  if (db.isDbConnected()) {
+    try {
+      const result = await db.query(
+        'UPDATE testimonials SET role = $1 WHERE id = $2 RETURNING *',
+        [status === 'approved' ? (featured ? 'Featured Listener' : 'Approved Listener') : 'Pending Listener', id]
+      );
+      if (result.rows.length > 0) {
+        return res.json({ success: true, message: `Listener message status updated to ${status}.` });
+      }
+    } catch (err) {
+      console.error("DB error updating testimonial:", err.message);
+    }
+  }
+
+  const msg = inMemoryFeedback.find(m => String(m.id) === String(id));
+  if (msg) {
+    msg.status = status;
+    msg.featured = Boolean(featured);
+  }
+  res.json({ success: true, message: `Listener message status updated to ${status}.` });
 });
 
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });
+

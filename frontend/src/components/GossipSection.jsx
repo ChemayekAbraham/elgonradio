@@ -18,14 +18,14 @@ const GossipSection = ({ gossipArticles }) => {
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
           <span style={{
             color: 'var(--color-red)',
-            fontWeight: '800',
+            fontWeight: '600',
             fontSize: '0.9rem',
             letterSpacing: '1px',
             textTransform: 'uppercase'
           }}>
             ENTERTAINMENT & HOT BUZZ
           </span>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: '800', color: 'var(--color-dark)', margin: '8px 0' }}>
+          <h2 style={{ fontSize: '2.5rem', fontWeight: '700', color: 'var(--color-dark)', margin: '8px 0' }}>
             Elgon Radio Gossip & Celebrity Scoop
           </h2>
           <p style={{ color: 'var(--color-gray)', fontSize: '1.1rem' }}>
@@ -62,10 +62,10 @@ const GossipSection = ({ gossipArticles }) => {
               </div>
 
               <div style={{ padding: '16px' }}>
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-red)', fontWeight: '700' }}>
-                  🕒 {article.time}
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-red)', fontWeight: '500' }}>
+                  {article.time}
                 </span>
-                <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--color-dark)', margin: '6px 0 10px', lineHeight: '1.4' }}>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: '600', color: 'var(--color-dark)', margin: '6px 0 10px', lineHeight: '1.4' }}>
                   {article.title}
                 </h3>
 
@@ -84,8 +84,8 @@ const GossipSection = ({ gossipArticles }) => {
                   </div>
                 )}
                 
-                <span style={{ fontSize: '0.85rem', color: 'var(--color-gray)', fontWeight: '600' }}>
-                  {expandedId === article.id ? 'Tap to collapse ▲' : 'Tap to read scoop ▼'}
+                <span style={{ fontSize: '0.85rem', color: 'var(--color-gray)', fontWeight: '500' }}>
+                  {expandedId === article.id ? 'Tap to collapse' : 'Tap to read scoop'}
                 </span>
               </div>
             </div>
@@ -112,8 +112,8 @@ const GossipSection = ({ gossipArticles }) => {
           border: '2px solid var(--color-red)'
         }}>
           <div>
-            <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800', color: 'var(--color-red)' }}>
-              🎉 WIN BIG WITH ELGON RADIO!
+            <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '600', color: 'var(--color-red)' }}>
+              WIN BIG WITH ELGON RADIO!
             </h4>
             <p style={{ margin: 0, fontSize: '0.88rem', color: '#cbd5e1' }}>
               Tune in to 95.4 FM for a chance to win cash prizes!
@@ -127,7 +127,7 @@ const GossipSection = ({ gossipArticles }) => {
               border: 'none',
               fontSize: '1.2rem',
               cursor: 'pointer',
-              fontWeight: '700'
+              fontWeight: '600'
             }}
           >
             ✕

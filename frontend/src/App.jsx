@@ -106,6 +106,7 @@ function App() {
         activeTab={activeTab} 
         setActiveTab={setActiveTab} 
         onOpenContact={() => setIsContactOpen(true)}
+        onRateCardClick={() => setIsRateCardOpen(true)}
       />
 
       <main>
@@ -116,13 +117,11 @@ function App() {
               onRateCardClick={() => setIsRateCardOpen(true)}
               onAboutClick={() => handleNavClick('about')}
             />
+            <NewsSection newsArticles={newsArticles} />
             <ProgramScheduleTracker
               programmesData={programmesData}
               onListenClick={() => handleNavClick('listen')}
             />
-            <AnnouncementSection />
-            <ProgrammesSection programmesData={programmesData} />
-            <NewsSection newsArticles={newsArticles} />
             <FeedbackSection testimonials={testimonials} onFeedbackSubmitted={fetchTestimonials} />
             <PartnersCarousel />
           </>

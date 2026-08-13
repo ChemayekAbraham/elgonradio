@@ -395,11 +395,10 @@ const StudioPortal = ({
             { id: 'inbox',        icon: '📬', label: 'Command Center',    count: pendingStaffCount + submissions.length + contactMessages.length },
             { id: 'staff-verify', icon: '👥', label: 'Staff Verification', count: pendingStaffCount },
             { id: 'news',         icon: '📰', label: 'News & Bulletins',   count: newsArticles ? newsArticles.length : 0 },
-
             { id: 'schedule',     icon: '📅', label: 'Show Schedule' },
             { id: 'team',         icon: '🎙️', label: 'Presenter Roster',  count: teamMembers ? teamMembers.length : 0 },
             { id: 'submissions',  icon: '🎵', label: 'Music Submissions', count: submissions.length },
-            { id: 'contact',      icon: '✉️', label: 'Contact Inquiries', count: contactMessages.length },
+            { id: 'contact',      icon: '💬', label: 'Contact Inquiries', count: contactMessages.length },
             { id: 'settings',     icon: '⚙️', label: 'Station Settings' },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
@@ -416,7 +415,7 @@ const StudioPortal = ({
                   border: 'none',
                   backgroundColor: isActive ? '#e60000' : 'transparent',
                   color: isActive ? '#ffffff' : '#94a3b8',
-                  fontWeight: isActive ? '800' : '600',
+                  fontWeight: isActive ? '600' : '400',
                   fontSize: '0.875rem',
                   cursor: 'pointer',
                   textAlign: 'left',
@@ -434,7 +433,7 @@ const StudioPortal = ({
                 <span style={{ fontSize: '1rem', flexShrink: 0 }}>{tab.icon}</span>
                 <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tab.label}</span>
                 {tab.count !== undefined && tab.count > 0 && (
-                  <span style={{ backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#e60000', color: '#ffffff', borderRadius: '10px', padding: '1px 7px', fontSize: '0.72rem', fontWeight: '900', flexShrink: 0 }}>{tab.count}</span>
+                  <span style={{ backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#e60000', color: '#ffffff', borderRadius: '10px', padding: '1px 7px', fontSize: '0.72rem', fontWeight: '600', flexShrink: 0 }}>{tab.count}</span>
                 )}
               </button>
             );
@@ -590,10 +589,10 @@ const StudioPortal = ({
         })();
 
         const statCards = [
-          { label: 'Active Programmes', value: totalProgrammes, delta: '+2', positive: true, icon: '📻', color: '#6366f1', bg: 'rgba(99,102,241,0.08)', link: 'schedule' },
-          { label: 'Staff Members', value: totalTeam, delta: '+1', positive: true, icon: '👥', color: '#10b981', bg: 'rgba(16,185,129,0.08)', link: 'team' },
-          { label: 'News Articles', value: totalNews, delta: '+5', positive: true, icon: '📰', color: '#f59e0b', bg: 'rgba(245,158,11,0.08)', link: 'news' },
-          { label: 'Pending Reviews', value: pendingStaffCount + submissions.length + contactMessages.length, delta: pendingStaffCount > 0 ? 'Action' : 'Clear', positive: pendingStaffCount === 0, icon: '🔔', color: '#e60000', bg: 'rgba(230,0,0,0.08)', link: 'staff-verify' },
+          { label: 'Active Programmes', value: totalProgrammes, delta: '+2', positive: true, color: '#6366f1', bg: 'rgba(99,102,241,0.08)', link: 'schedule' },
+          { label: 'Staff Members', value: totalTeam, delta: '+1', positive: true, color: '#10b981', bg: 'rgba(16,185,129,0.08)', link: 'team' },
+          { label: 'News Articles', value: totalNews, delta: '+5', positive: true, color: '#f59e0b', bg: 'rgba(245,158,11,0.08)', link: 'news' },
+          { label: 'Pending Reviews', value: pendingStaffCount + submissions.length + contactMessages.length, delta: pendingStaffCount > 0 ? 'Action' : 'Clear', positive: pendingStaffCount === 0, color: '#e60000', bg: 'rgba(230,0,0,0.08)', link: 'staff-verify' },
         ];
 
         return (
@@ -605,8 +604,8 @@ const StudioPortal = ({
               marginBottom: '28px', gap: '16px', flexWrap: 'wrap',
             }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: '900', color: '#0f172a' }}>
-                  {greeting}, Admin 👋
+                <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: '700', color: '#0f172a' }}>
+                  {greeting}, Admin
                 </h2>
                 <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '0.9rem' }}>
                   Here's your Elgon Radio dashboard overview
@@ -620,7 +619,7 @@ const StudioPortal = ({
                     type="text"
                     placeholder="Type to search…"
                     style={{
-                      padding: '9px 16px 9px 40px',
+                      padding: '9px 16px',
                       borderRadius: '10px',
                       border: '1.5px solid #e2e8f0',
                       fontSize: '0.875rem',
@@ -630,22 +629,23 @@ const StudioPortal = ({
                       color: '#0f172a',
                     }}
                   />
-                  <span style={{ position: 'absolute', left: '13px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.9rem' }}>🔍</span>
                 </div>
 
-                {/* Notification bell */}
+                {/* Notification indicator */}
                 <div style={{ position: 'relative', cursor: 'pointer' }}>
                   <div style={{
                     width: '38px', height: '38px', borderRadius: '10px',
                     backgroundColor: '#f8fafc', border: '1.5px solid #e2e8f0',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '1rem',
-                  }}>🔔</div>
+                    fontSize: '0.85rem', color: '#64748b', fontWeight: '600',
+                  }}>
+                    Alerts
+                  </div>
                   {(pendingStaffCount + submissions.length) > 0 && (
                     <span style={{
                       position: 'absolute', top: '-4px', right: '-4px',
                       backgroundColor: '#e60000', color: '#fff',
-                      borderRadius: '10px', fontSize: '0.65rem', fontWeight: '900',
+                      borderRadius: '10px', fontSize: '0.65rem', fontWeight: '700',
                       padding: '1px 5px', minWidth: '16px', textAlign: 'center',
                     }}>{pendingStaffCount + submissions.length}</span>
                   )}
@@ -662,10 +662,9 @@ const StudioPortal = ({
                     width: '28px', height: '28px', borderRadius: '8px',
                     backgroundColor: '#e60000', color: '#fff',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontWeight: '900', fontSize: '0.8rem',
+                    fontWeight: '700', fontSize: '0.8rem',
                   }}>A</div>
-                  <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#0f172a' }}>Admin</span>
-                  <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>▾</span>
+                  <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#0f172a' }}>Admin</span>
                 </div>
               </div>
             </div>

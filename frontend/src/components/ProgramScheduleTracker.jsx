@@ -160,15 +160,15 @@ const ShowDetailModal = ({ show, onClose, onListen }) => {
 
           {/* Time pill over image */}
           <div style={{
-            position: 'absolute', bottom: 14, left: 14,
+            position: 'absolute', bottom: 16, left: 20,
             backgroundColor: 'rgba(15,23,42,0.85)',
-            color: '#fff', fontSize: '0.82rem', fontWeight: '800',
+            color: '#fff', fontSize: '0.82rem', fontWeight: '600',
             padding: '5px 14px', borderRadius: 20,
             border: '1px solid rgba(255,255,255,0.15)',
             backdropFilter: 'blur(8px)',
             display: 'flex', alignItems: 'center', gap: 6,
           }}>
-            🕐 {cleanTime}
+            {cleanTime}
           </div>
         </div>
 
@@ -176,7 +176,7 @@ const ShowDetailModal = ({ show, onClose, onListen }) => {
         <div style={{ padding: '22px 24px 28px' }}>
 
           {/* Title */}
-          <h2 style={{ fontSize: '1.3rem', fontWeight: '900', color: '#0f172a', margin: '0 0 8px', lineHeight: 1.3 }}>
+          <h2 style={{ fontSize: '1.3rem', fontWeight: '700', color: '#0f172a', margin: '0 0 8px', lineHeight: 1.3 }}>
             {show.title}
           </h2>
 
@@ -193,15 +193,15 @@ const ShowDetailModal = ({ show, onClose, onListen }) => {
               width: 38, height: 38, borderRadius: '50%',
               backgroundColor: cat.text, color: '#fff',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '1rem', fontWeight: '900', flexShrink: 0,
+              fontSize: '1rem', fontWeight: '600', flexShrink: 0,
             }}>
-              {show.host ? show.host.charAt(0).toUpperCase() : '🎙'}
+              {show.host ? show.host.charAt(0).toUpperCase() : 'S'}
             </div>
             <div>
-              <p style={{ margin: 0, fontSize: '0.75rem', fontWeight: '700', color: cat.text, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              <p style={{ margin: 0, fontSize: '0.75rem', fontWeight: '600', color: cat.text, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 Hosted by
               </p>
-              <p style={{ margin: 0, fontSize: '0.92rem', fontWeight: '800', color: '#0f172a' }}>
+              <p style={{ margin: 0, fontSize: '0.92rem', fontWeight: '600', color: '#0f172a' }}>
                 {show.host || 'Station Presenter'}
               </p>
             </div>
@@ -213,28 +213,25 @@ const ShowDetailModal = ({ show, onClose, onListen }) => {
           {/* Programme info rows */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>🕐</span>
               <div>
-                <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Broadcast Time</p>
-                <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '700', color: '#0f172a' }}>{cleanTime}</p>
+                <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: '600', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Broadcast Time</p>
+                <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '500', color: '#0f172a' }}>{cleanTime}</p>
               </div>
             </div>
 
             {show.time && /daily/i.test(show.time) && (
               <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>📅</span>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Schedule</p>
-                  <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '700', color: '#0f172a' }}>Every day — Monday to Sunday</p>
+                  <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: '600', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Schedule</p>
+                  <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '500', color: '#0f172a' }}>Every day — Monday to Sunday</p>
                 </div>
               </div>
             )}
 
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>📻</span>
               <div>
-                <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Station</p>
-                <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '700', color: '#0f172a' }}>Elgon Radio 95.4 FM · 101.5 FM</p>
+                <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: '600', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Station</p>
+                <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '500', color: '#0f172a' }}>Elgon Radio 95.4 FM · 101.5 FM</p>
               </div>
             </div>
           </div>
@@ -406,13 +403,13 @@ const ProgramCard = ({ show, status, onListen, onView }) => {
               border: `1.5px solid ${cat.border}`,
               borderRadius: 12,
               backgroundColor: cat.bg,
-              color: cat.text, fontWeight: '800', fontSize: '0.8rem',
+              color: cat.text, fontWeight: '600', fontSize: '0.8rem',
               cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
               transition: 'all 0.2s',
             }}
           >
-            👁 View
+            View
           </button>
 
           {/* Listen Live (only when live) or schedule pill */}
@@ -423,22 +420,22 @@ const ProgramCard = ({ show, status, onListen, onView }) => {
                 flex: 1, padding: '9px 10px',
                 background: 'linear-gradient(135deg, #e60000, #b50000)',
                 border: 'none', borderRadius: 12,
-                color: '#fff', fontWeight: '800', fontSize: '0.8rem',
+                color: '#fff', fontWeight: '600', fontSize: '0.8rem',
                 cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
                 boxShadow: '0 4px 14px rgba(230,0,0,0.35)',
               }}
             >
-              ▶ Live
+              Live
             </button>
           ) : (
             <div style={{
               flex: 1, padding: '9px 10px',
               border: '1px solid #e2e8f0', borderRadius: 12,
-              color: '#94a3b8', fontSize: '0.8rem', fontWeight: '600',
+              color: '#94a3b8', fontSize: '0.8rem', fontWeight: '500',
               textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
-              {isNext ? '⏰ Soon' : '📅 Sched.'}
+              {isNext ? 'Soon' : 'Scheduled'}
             </div>
           )}
         </div>
@@ -504,17 +501,17 @@ const ProgramScheduleTracker = ({ programmesData, onListenClick }) => {
         {/* ── Header ── */}
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 32 }}>
           <div>
-            <span style={{ color: '#e60000', fontWeight: '800', fontSize: '0.82rem', letterSpacing: '2px', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>
-              📻 ON AIR SCHEDULE
+            <span style={{ color: '#e60000', fontWeight: '600', fontSize: '0.82rem', letterSpacing: '2px', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>
+              📅 ON AIR SCHEDULE
             </span>
-            <h2 style={{ fontSize: '2.2rem', fontWeight: '900', color: '#0f172a', margin: 0, lineHeight: 1.2 }}>
+            <h2 style={{ fontSize: '2.2rem', fontWeight: '700', color: '#0f172a', margin: 0, lineHeight: 1.2 }}>
               {FULL_DAYS[selectedDay]}'s Programs
             </h2>
-            <p style={{ color: '#64748b', margin: '6px 0 0', fontSize: '0.95rem' }}>
+            <p style={{ color: '#64748b', margin: '6px 0 0', fontSize: '0.95rem', fontWeight: '400' }}>
               {shows.length} program{shows.length !== 1 ? 's' : ''} scheduled
               {isToday && liveShow && (
-                <span style={{ marginLeft: 10, color: '#e60000', fontWeight: '700' }}>
-                  · 🔴 {liveShow.title} is LIVE now
+                <span style={{ marginLeft: 10, color: '#e60000', fontWeight: '600' }}>
+                  · {liveShow.title} is LIVE now
                 </span>
               )}
             </p>
@@ -527,7 +524,7 @@ const ProgramScheduleTracker = ({ programmesData, onListenClick }) => {
               boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
             }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block', boxShadow: '0 0 0 3px rgba(16,185,129,0.25)', animation: 'livePulse 2s infinite' }} />
-              <span style={{ fontWeight: '700', color: '#0f172a', fontSize: '0.85rem' }}>Broadcast Active</span>
+              <span style={{ fontWeight: '500', color: '#0f172a', fontSize: '0.85rem' }}>Broadcast Active</span>
             </div>
           )}
         </div>
@@ -544,14 +541,14 @@ const ProgramScheduleTracker = ({ programmesData, onListenClick }) => {
                 border: selectedDay === dayIdx ? 'none' : '1.5px solid #e2e8f0',
                 backgroundColor: selectedDay === dayIdx ? '#e60000' : '#ffffff',
                 color: selectedDay === dayIdx ? '#ffffff' : '#475569',
-                fontWeight: '800', fontSize: '0.88rem', cursor: 'pointer',
+                fontWeight: selectedDay === dayIdx ? '600' : '400', fontSize: '0.88rem', cursor: 'pointer',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
                 boxShadow: selectedDay === dayIdx ? '0 6px 20px rgba(230,0,0,0.35)' : '0 2px 6px rgba(0,0,0,0.04)',
                 transition: 'all 0.2s ease', position: 'relative', minWidth: 62
               }}
             >
               <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>{label.toUpperCase()}</span>
-              <span style={{ fontSize: '1.15rem', fontWeight: '900', lineHeight: 1 }}>{date}</span>
+              <span style={{ fontSize: '1.15rem', fontWeight: '600', lineHeight: 1 }}>{date}</span>
               {dayIsToday && selectedDay !== dayIdx && (
                 <span style={{ position: 'absolute', bottom: -4, width: 5, height: 5, borderRadius: '50%', backgroundColor: '#e60000' }} />
               )}
@@ -562,8 +559,7 @@ const ProgramScheduleTracker = ({ programmesData, onListenClick }) => {
         {/* ── Grid ── */}
         {shows.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '60px 20px', backgroundColor: '#fff', borderRadius: 20, border: '1px solid #e2e8f0' }}>
-            <p style={{ fontSize: '2rem', marginBottom: 12 }}>📅</p>
-            <p style={{ color: '#64748b', fontWeight: '700', fontSize: '1.05rem' }}>
+            <p style={{ color: '#64748b', fontWeight: '400', fontSize: '1.05rem' }}>
               No programs scheduled for {FULL_DAYS[selectedDay]}.
             </p>
           </div>
@@ -583,7 +579,7 @@ const ProgramScheduleTracker = ({ programmesData, onListenClick }) => {
 
         {/* ── CTA ── */}
         <div style={{ textAlign: 'center', marginTop: 40 }}>
-          <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: 14 }}>
+          <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: 14, fontWeight: '400' }}>
             Want to see the full weekly programme guide?
           </p>
           <a
@@ -593,13 +589,13 @@ const ProgramScheduleTracker = ({ programmesData, onListenClick }) => {
               display: 'inline-flex', alignItems: 'center', gap: 8,
               backgroundColor: '#0f172a', color: '#ffffff',
               padding: '12px 28px', borderRadius: 30,
-              fontWeight: '800', fontSize: '0.9rem',
+              fontWeight: '600', fontSize: '0.9rem',
               textDecoration: 'none',
               boxShadow: '0 4px 16px rgba(15,23,42,0.2)',
               transition: 'all 0.2s'
             }}
           >
-            View All Programmes →
+            View All Programmes
           </a>
         </div>
       </div>

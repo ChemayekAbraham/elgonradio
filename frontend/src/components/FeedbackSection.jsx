@@ -35,7 +35,7 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
       } else {
         setStatusMsg({ type: 'error', text: data.error || 'Failed to submit.' });
       }
-    } catch (err) {
+    } catch {
       setStatusMsg({ type: 'error', text: 'Error connecting to server.' });
     } finally {
       setSubmitting(false);
@@ -51,13 +51,13 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
     }}>
       <div style={{ maxWidth: '1100px', width: '100%' }}>
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <span style={{ color: 'var(--color-red)', fontWeight: '800', fontSize: '0.9rem', letterSpacing: '1px', textTransform: 'uppercase' }}>
-            LISTENER VOICE
+          <span style={{ color: 'var(--color-red)', fontWeight: '600', fontSize: '0.9rem', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            💬 LISTENER VOICE
           </span>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: '800', color: 'var(--color-dark)', margin: '8px 0' }}>
+          <h2 style={{ fontSize: '2.5rem', fontWeight: '700', color: 'var(--color-dark)', margin: '8px 0' }}>
             We Value Your Feedback
           </h2>
-          <p style={{ color: 'var(--color-gray)', fontSize: '1.1rem' }}>
+          <p style={{ color: 'var(--color-gray)', fontSize: '1.1rem', fontWeight: '400' }}>
             Connecting with our community across Kapchorwa and the entire Elgon region.
           </p>
         </div>
@@ -75,7 +75,7 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
             padding: '30px',
             boxShadow: 'var(--shadow-sm)'
           }}>
-            <h3 style={{ fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-dark)', marginBottom: '20px' }}>
+            <h3 style={{ fontSize: '1.4rem', fontWeight: '600', color: 'var(--color-dark)', marginBottom: '20px' }}>
               Share Your Thoughts
             </h3>
 
@@ -85,7 +85,7 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
                 borderRadius: '8px',
                 marginBottom: '20px',
                 fontSize: '0.9rem',
-                fontWeight: '600',
+                fontWeight: '500',
                 backgroundColor: statusMsg.type === 'success' ? '#dcfce7' : '#fee2e2',
                 color: statusMsg.type === 'success' ? '#166534' : '#991b1b'
               }}>
@@ -95,7 +95,7 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
 
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label style={{ fontSize: '0.9rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '6px' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--color-dark)', display: 'block', marginBottom: '6px' }}>
                   Your Name
                 </label>
                 <input
@@ -110,13 +110,14 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
                     borderRadius: '8px',
                     border: '1.5px solid #cbd5e1',
                     fontSize: '0.95rem',
+                    fontWeight: '400',
                     outline: 'none'
                   }}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.9rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '6px' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--color-dark)', display: 'block', marginBottom: '6px' }}>
                   Your Email
                 </label>
                 <input
@@ -131,13 +132,14 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
                     borderRadius: '8px',
                     border: '1.5px solid #cbd5e1',
                     fontSize: '0.95rem',
+                    fontWeight: '400',
                     outline: 'none'
                   }}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.9rem', fontWeight: '700', color: 'var(--color-dark)', display: 'block', marginBottom: '6px' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--color-dark)', display: 'block', marginBottom: '6px' }}>
                   Your Message / Feedback
                 </label>
                 <textarea
@@ -152,6 +154,7 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
                     borderRadius: '8px',
                     border: '1.5px solid #cbd5e1',
                     fontSize: '0.95rem',
+                    fontWeight: '400',
                     outline: 'none',
                     resize: 'vertical'
                   }}
@@ -167,21 +170,21 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
                   border: 'none',
                   borderRadius: '30px',
                   padding: '14px',
-                  fontWeight: '700',
-                  fontSize: '1rem',
+                  fontWeight: '600',
+                  fontSize: '0.95rem',
                   cursor: submitting ? 'not-allowed' : 'pointer',
                   boxShadow: '0 4px 12px rgba(230,0,0,0.3)',
                   transition: 'var(--transition)'
                 }}
               >
-                {submitting ? 'Submitting...' : 'Submit Feedback →'}
+                {submitting ? 'Submitting...' : '💬 Submit Feedback'}
               </button>
             </form>
           </div>
 
           {/* Testimonial Carousel */}
           <div>
-            <h3 style={{ fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-dark)', marginBottom: '20px' }}>
+            <h3 style={{ fontSize: '1.4rem', fontWeight: '600', color: 'var(--color-dark)', marginBottom: '20px' }}>
               What Our Listeners Say
             </h3>
 
@@ -200,7 +203,7 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
                 flexDirection: 'column',
                 justifyContent: 'space-between'
               }}>
-                <p style={{ fontSize: '1.1rem', fontStyle: 'italic', color: 'var(--color-dark)', lineHeight: '1.6' }}>
+                <p style={{ fontSize: '1.05rem', fontStyle: 'italic', color: 'var(--color-dark)', lineHeight: '1.6', fontWeight: '400' }}>
                   "{testimonials[carouselIndex].quote}"
                 </p>
 
@@ -212,10 +215,10 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
                     onError={(e) => { e.target.src = '/1739961603277.jpg'; }}
                   />
                   <div>
-                    <h4 style={{ fontSize: '1.05rem', fontWeight: '800', color: 'var(--color-red)', margin: 0 }}>
+                    <h4 style={{ fontSize: '1.05rem', fontWeight: '600', color: 'var(--color-red)', margin: 0 }}>
                       {testimonials[carouselIndex].name}
                     </h4>
-                    <p style={{ fontSize: '0.88rem', color: 'var(--color-gray)', margin: 0 }}>
+                    <p style={{ fontSize: '0.88rem', color: 'var(--color-gray)', margin: 0, fontWeight: '400' }}>
                       {testimonials[carouselIndex].role}
                     </p>
                   </div>

@@ -5,7 +5,7 @@ const Step = ({ num, label, active, done }) => (
     <div style={{
       width: 28, height: 28, borderRadius: '50%', display: 'flex',
       alignItems: 'center', justifyContent: 'center',
-      fontSize: '0.75rem', fontWeight: '800',
+      fontSize: '0.75rem', fontWeight: '600',
       backgroundColor: done ? '#10b981' : active ? '#e60000' : 'rgba(255,255,255,0.07)',
       border: `2px solid ${done ? '#10b981' : active ? '#e60000' : 'rgba(255,255,255,0.12)'}`,
       color: done || active ? '#fff' : '#374151',
@@ -14,7 +14,7 @@ const Step = ({ num, label, active, done }) => (
       {done ? '✓' : num}
     </div>
     <span style={{
-      fontSize: '0.8rem', fontWeight: '700',
+      fontSize: '0.8rem', fontWeight: '500',
       color: done ? '#10b981' : active ? '#ffffff' : '#374151',
       transition: 'color 0.4s'
     }}>{label}</span>
@@ -61,7 +61,7 @@ const LoginPage = ({ onLoginSuccess }) => {
 
   const inputStyle = {
     width: '100%',
-    padding: '14px 14px 14px 44px',
+    padding: '14px 16px',
     backgroundColor: 'rgba(255,255,255,0.04)',
     border: '1.5px solid rgba(255,255,255,0.1)',
     borderRadius: '12px',
@@ -125,13 +125,13 @@ const LoginPage = ({ onLoginSuccess }) => {
           color: '#ff4444',
           border: '1px solid rgba(230,0,0,0.28)',
           padding: '4px 18px', borderRadius: 20,
-          fontSize: '0.72rem', fontWeight: '800',
+          fontSize: '0.72rem', fontWeight: '600',
           letterSpacing: '3px', textTransform: 'uppercase',
           marginBottom: 18, position: 'relative', zIndex: 1
         }}>🔐 Restricted Access</span>
 
         <h1 style={{
-          color: '#ffffff', fontSize: '2.4rem', fontWeight: '900',
+          color: '#ffffff', fontSize: '2.4rem', fontWeight: '700',
           textAlign: 'center', marginBottom: 6,
           position: 'relative', zIndex: 1, lineHeight: 1.15
         }}>
@@ -161,8 +161,8 @@ const LoginPage = ({ onLoginSuccess }) => {
               borderBottom: i < 2 ? '1px solid rgba(255,255,255,0.05)' : 'none',
               marginBottom: i < 2 ? 12 : 0
             }}>
-              <span style={{ fontSize: '1.05rem' }}>{item.icon}</span>
-              <span style={{ color: '#64748b', fontSize: '0.82rem', fontWeight: '600' }}>{item.text}</span>
+              <span style={{ fontSize: '1rem' }}>{item.icon}</span>
+              <span style={{ color: '#64748b', fontSize: '0.82rem', fontWeight: '400' }}>{item.text}</span>
             </div>
           ))}
         </div>
@@ -193,10 +193,10 @@ const LoginPage = ({ onLoginSuccess }) => {
             <Step num={3} label="Access" active={false} done={false} />
           </div>
 
-          <h2 style={{ color: '#ffffff', fontSize: '2.1rem', fontWeight: '800', marginBottom: 6 }}>
+          <h2 style={{ color: '#ffffff', fontSize: '2.1rem', fontWeight: '700', marginBottom: 6 }}>
             Welcome back
           </h2>
-          <p style={{ color: '#374151', marginBottom: 36, fontSize: '0.95rem' }}>
+          <p style={{ color: '#374151', marginBottom: 36, fontSize: '0.95rem', fontWeight: '400' }}>
             Sign in with your station credentials to continue
           </p>
 
@@ -206,10 +206,10 @@ const LoginPage = ({ onLoginSuccess }) => {
               border: '1px solid rgba(239,68,68,0.25)',
               color: '#fca5a5', padding: '13px 16px',
               borderRadius: 12, marginBottom: 22,
-              fontSize: '0.88rem', fontWeight: '600',
+              fontSize: '0.88rem', fontWeight: '400',
               display: 'flex', gap: 8, alignItems: 'flex-start'
             }}>
-              <span>⚠️</span><span>{error}</span>
+              <span>⚠️ {error}</span>
             </div>
           )}
 
@@ -219,43 +219,33 @@ const LoginPage = ({ onLoginSuccess }) => {
             <div>
               <label style={{
                 display: 'block', color: '#4b5563',
-                fontSize: '0.78rem', fontWeight: '800',
+                fontSize: '0.78rem', fontWeight: '600',
                 marginBottom: 8, letterSpacing: '1px', textTransform: 'uppercase'
               }}>Staff Email</label>
-              <div style={{ position: 'relative' }}>
-                <span style={{
-                  position: 'absolute', left: 14, top: '50%',
-                  transform: 'translateY(-50%)', fontSize: '1rem', pointerEvents: 'none'
-                }}>📧</span>
-                <input
-                  type="email" placeholder="presenter@elgonradio.ug"
-                  value={email} onChange={e => setEmail(e.target.value)}
-                  required autoComplete="username"
-                  style={inputStyle}
-                  onFocus={e  => e.target.style.borderColor = '#e60000'}
-                  onBlur={e   => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
-                />
-              </div>
+              <input
+                type="email" placeholder="presenter@elgonradio.ug"
+                value={email} onChange={e => setEmail(e.target.value)}
+                required autoComplete="username"
+                style={inputStyle}
+                onFocus={e  => e.target.style.borderColor = '#e60000'}
+                onBlur={e   => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
+              />
             </div>
 
             {/* Password */}
             <div>
               <label style={{
                 display: 'block', color: '#4b5563',
-                fontSize: '0.78rem', fontWeight: '800',
+                fontSize: '0.78rem', fontWeight: '600',
                 marginBottom: 8, letterSpacing: '1px', textTransform: 'uppercase'
               }}>Password</label>
               <div style={{ position: 'relative' }}>
-                <span style={{
-                  position: 'absolute', left: 14, top: '50%',
-                  transform: 'translateY(-50%)', fontSize: '1rem', pointerEvents: 'none'
-                }}>🔒</span>
                 <input
                   type={showPass ? 'text' : 'password'}
                   placeholder="••••••••••••"
                   value={password} onChange={e => setPassword(e.target.value)}
                   required autoComplete="current-password"
-                  style={{ ...inputStyle, paddingRight: 48 }}
+                  style={{ ...inputStyle, paddingRight: 80 }}
                   onFocus={e  => e.target.style.borderColor = '#e60000'}
                   onBlur={e   => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
                 />
@@ -266,9 +256,9 @@ const LoginPage = ({ onLoginSuccess }) => {
                     position: 'absolute', right: 14, top: '50%',
                     transform: 'translateY(-50%)',
                     background: 'none', border: 'none', cursor: 'pointer',
-                    color: '#374151', fontSize: '1rem', padding: 0
+                    color: '#64748b', fontSize: '0.8rem', fontWeight: '400'
                   }}
-                >{showPass ? '🙈' : '👁️'}</button>
+                >{showPass ? 'Hide' : 'Show'}</button>
               </div>
             </div>
 
@@ -281,14 +271,14 @@ const LoginPage = ({ onLoginSuccess }) => {
                   : 'linear-gradient(135deg, #e60000 0%, #b50000 100%)',
                 border: 'none', borderRadius: 12,
                 color: loading ? '#7f0000' : '#ffffff',
-                fontSize: '1rem', fontWeight: '800',
+                fontSize: '1rem', fontWeight: '600',
                 cursor: loading ? 'not-allowed' : 'pointer',
                 marginTop: 4,
                 boxShadow: loading ? 'none' : '0 6px 24px rgba(230,0,0,0.35)',
                 transition: 'all 0.3s', letterSpacing: '0.3px'
               }}
             >
-              {loading ? '⟳  Authenticating…' : 'Continue to Security Code  →'}
+              {loading ? 'Authenticating…' : 'Continue to Security Code'}
             </button>
           </form>
 
@@ -299,7 +289,7 @@ const LoginPage = ({ onLoginSuccess }) => {
             border: '1px solid rgba(255,255,255,0.05)',
             borderRadius: 12
           }}>
-            <p style={{ color: '#1e3a5f', fontSize: '0.8rem', lineHeight: 1.7, textAlign: 'center' }}>
+            <p style={{ color: '#1e3a5f', fontSize: '0.8rem', lineHeight: 1.7, textAlign: 'center', fontWeight: '400' }}>
               🔒 Credentials are issued by Station Administration.<br />
               Unauthorised access attempts are logged and monitored.
             </p>

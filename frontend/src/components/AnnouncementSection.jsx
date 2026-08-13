@@ -34,7 +34,7 @@ const AnnouncementSection = () => {
             backgroundColor: 'var(--color-red)',
             color: 'var(--color-light)',
             fontSize: '0.8rem',
-            fontWeight: '800',
+            fontWeight: '600',
             padding: '4px 12px',
             borderRadius: '12px',
             textTransform: 'uppercase',
@@ -46,7 +46,7 @@ const AnnouncementSection = () => {
             backgroundColor: 'rgba(245, 158, 11, 0.2)',
             color: 'var(--accent-gold)',
             fontSize: '0.8rem',
-            fontWeight: '800',
+            fontWeight: '600',
             padding: '4px 12px',
             borderRadius: '12px',
             border: '1px solid rgba(245, 158, 11, 0.4)'
@@ -55,7 +55,7 @@ const AnnouncementSection = () => {
           </span>
         </div>
 
-        <h2 style={{ fontSize: '2.2rem', fontWeight: '800', margin: '0 0 16px', lineHeight: '1.3', color: '#ffffff' }}>
+        <h2 style={{ fontSize: '2.2rem', fontWeight: '700', margin: '0 0 16px', lineHeight: '1.3', color: '#ffffff' }}>
           Elgon Radio 95.4 FM (Elgon FM) — Kapchorwa, Uganda
         </h2>
 
@@ -76,8 +76,8 @@ const AnnouncementSection = () => {
             borderRadius: 'var(--radius-md)',
             borderLeft: '4px solid var(--color-red)'
           }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--accent-gold)', margin: '0 0 8px' }}>
-              🎯 Station Vision
+            <h3 style={{ fontSize: '1.1rem', fontWeight: '600', color: 'var(--accent-gold)', margin: '0 0 8px' }}>
+              Station Vision
             </h3>
             <p style={{ fontSize: '0.95rem', color: '#e2e8f0', margin: 0, lineHeight: '1.5' }}>
               "An informed, educated and entertained community that enjoys information equity."
@@ -90,8 +90,8 @@ const AnnouncementSection = () => {
             borderRadius: 'var(--radius-md)',
             borderLeft: '4px solid var(--accent-gold)'
           }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--color-red)', margin: '0 0 8px' }}>
-              🚀 Mission Statement
+            <h3 style={{ fontSize: '1.1rem', fontWeight: '600', color: 'var(--color-red)', margin: '0 0 8px' }}>
+              Mission Statement
             </h3>
             <p style={{ fontSize: '0.95rem', color: '#e2e8f0', margin: 0, lineHeight: '1.5' }}>
               "To work with communities and institutions to find access to balanced, accurate information and entertainment."
@@ -104,10 +104,10 @@ const AnnouncementSection = () => {
             borderRadius: 'var(--radius-md)',
             borderLeft: '4px solid #10b981'
           }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#10b981', margin: '0 0 8px' }}>
-              💎 Core Values
+            <h3 style={{ fontSize: '1.1rem', fontWeight: '600', color: '#10b981', margin: '0 0 8px' }}>
+              Core Values
             </h3>
-            <p style={{ fontSize: '0.9rem', color: '#e2e8f0', margin: 0, lineHeight: '1.5', fontWeight: '600' }}>
+            <p style={{ fontSize: '0.9rem', color: '#e2e8f0', margin: 0, lineHeight: '1.5', fontWeight: '400' }}>
               Independence • Reliability • Accountability • Accuracy • Responsibility
             </p>
           </div>
@@ -122,10 +122,10 @@ const AnnouncementSection = () => {
           border: '1px solid rgba(255, 255, 255, 0.08)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#ffffff', margin: 0 }}>
-              📡 Signal Coverage: 150 km Radius from Kapchorwa Town Hub
+            <h3 style={{ fontSize: '1.1rem', fontWeight: '600', color: '#ffffff', margin: 0 }}>
+              Signal Coverage: 150 km Radius from Kapchorwa Town Hub
             </h3>
-            <span style={{ fontSize: '0.85rem', color: 'var(--accent-gold)', fontWeight: '700' }}>
+            <span style={{ fontSize: '0.85rem', color: 'var(--accent-gold)', fontWeight: '600' }}>
               14 Primary Districts Covered
             </span>
           </div>
@@ -138,10 +138,10 @@ const AnnouncementSection = () => {
                 padding: '6px 14px',
                 borderRadius: '15px',
                 fontSize: '0.85rem',
-                fontWeight: '700',
+                fontWeight: '500',
                 border: '1px solid rgba(255,255,255,0.15)'
               }}>
-                📍 {district}
+                {district}
               </span>
             ))}
           </div>
@@ -157,7 +157,7 @@ const AnnouncementSection = () => {
             borderRadius: '25px',
             padding: '12px 28px',
             fontSize: '0.95rem',
-            fontWeight: '700',
+            fontWeight: '600',
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
@@ -166,7 +166,7 @@ const AnnouncementSection = () => {
             transition: 'var(--transition)'
           }}
         >
-          {expanded ? 'Hide Detailed Background ▲' : 'Read Full Station Background →'}
+          {expanded ? 'Hide Detailed Background' : 'Read Full Station Background'}
         </button>
 
         {expanded && (
