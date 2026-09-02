@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useScrollAnimationAll } from '../hooks/useScrollAnimation';
 
-const NewsSection = ({ newsArticles }) => {
+const NewsSection = ({ newsArticles, onSelectArticle }) => {
   const [expandedId, setExpandedId] = useState(null);
   const cardGridRef = useScrollAnimationAll('.motion-card', 'animate__backInLeft');
 
@@ -62,9 +62,11 @@ const NewsSection = ({ newsArticles }) => {
 
               <div style={{ padding: '24px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
-                  <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--color-red)' }}>
-                    📅 {article.date}
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: '600', color: 'var(--color-red)', marginBottom: '4px' }}>
+                    <span>✍️ {article.author || 'Elgon News Desk'}</span>
+                    <span>•</span>
+                    <span>📅 {article.date}</span>
+                  </div>
                   <h3 style={{ fontSize: '1.3rem', fontWeight: '600', color: 'var(--color-dark)', margin: '8px 0 12px' }}>
                     {article.title}
                   </h3>
@@ -72,25 +74,34 @@ const NewsSection = ({ newsArticles }) => {
                     {article.summary}
                   </p>
 
-                  {expandedId === article.id && (
-                    <div style={{
-                      padding: '14px',
-                      backgroundColor: 'var(--bg-light)',
-                      borderRadius: 'var(--radius-sm)',
-                      borderLeft: '4px solid var(--color-red)',
-                      fontSize: '0.9rem',
-                      lineHeight: '1.6',
-                      color: 'var(--color-dark)',
-                      marginBottom: '14px',
-                      fontWeight: '400'
-                    }}>
-                      {article.details}
-                    </div>
+                  {!onSelectArticle && expandedId === article.id && (
+                    <div 
+                      className="rich-article-body"
+                      style={{
+                        padding: '16px',
+                        backgroundColor: 'var(--bg-light)',
+                        borderRadius: 'var(--radius-sm)',
+                        borderLeft: '4px solid var(--color-red)',
+                        fontSize: '0.92rem',
+                        lineHeight: '1.7',
+                        color: 'var(--color-dark)',
+                        marginBottom: '14px',
+                        fontWeight: '400',
+                        overflowX: 'auto'
+                      }}
+                      dangerouslySetInnerHTML={{ __html: article.details || 'No detailed content available for this news story.' }}
+                    />
                   )}
                 </div>
 
                 <button
-                  onClick={() => setExpandedId(expandedId === article.id ? null : article.id)}
+                  onClick={() => {
+                    if (onSelectArticle) {
+                      onSelectArticle(article.id);
+                    } else {
+                      setExpandedId(expandedId === article.id ? null : article.id);
+                    }
+                  }}
                   className="motion-button"
                   style={{
                     backgroundColor: 'var(--color-red)',
@@ -105,7 +116,7 @@ const NewsSection = ({ newsArticles }) => {
                     transition: 'var(--transition)'
                   }}
                 >
-                  {expandedId === article.id ? 'Close Story' : 'Read Full Story'}
+                  Read Full Story
                 </button>
               </div>
             </div>

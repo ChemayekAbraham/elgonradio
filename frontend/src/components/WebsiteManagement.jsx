@@ -822,7 +822,7 @@ const WebsiteManagement = ({ staffUser, onRefreshData }) => {
 
             {/* Embedded Live Preview Container */}
             <div style={{ flex: 1, overflowY: 'auto', backgroundColor: '#f8fafc', padding: '30px' }}>
-              <div style={{ backgroundColor: '#101828', color: '#fff', padding: '40px', borderRadius: '16px', marginBottom: '24px', backgroundImage: `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.8)), url('/${settings.hero?.image || 'background10.jpg'}')`, backgroundSize: 'cover' }}>
+              <div style={{ backgroundColor: '#101828', color: '#fff', padding: '40px', borderRadius: '16px', marginBottom: '24px', backgroundImage: `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.8)), url('/${settings.hero?.image || 'background-optimized.webp'}')`, backgroundSize: 'cover' }}>
                 <span style={{ backgroundColor: '#e60000', color: '#fff', padding: '4px 12px', borderRadius: '12px', fontSize: '0.75rem', fontWeight: '600', letterSpacing: '1px' }}>
                   {settings.hero?.badge || '95.4 FM — KAPCHORWA, UGANDA'}
                 </span>

@@ -43,7 +43,31 @@ const uploadPhoto = multer({
 // POST /api/upload/photo — upload a presenter photo
 app.post('/api/upload/photo', uploadPhoto.single('photo'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-  res.json({ success: true, filename: req.file.filename, url: `/${req.file.filename}` });
+  const url = `/${req.file.filename}`;
+  res.json({ success: true, filename: req.file.filename, url: url, location: url });
+});
+
+// Media storage & upload endpoint for Rich Article Editor
+const mediaStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, '../frontend/public'));
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname) || '.jpg';
+    const name = `media-${Date.now()}${ext}`;
+    cb(null, name);
+  },
+});
+const uploadMedia = multer({
+  storage: mediaStorage,
+  limits: { fileSize: 50 * 1024 * 1024 } // 50 MB max
+});
+
+app.post('/api/upload/media', uploadMedia.any(), (req, res) => {
+  const file = (req.files && req.files[0]) || req.file;
+  if (!file) return res.status(400).json({ error: 'No file uploaded' });
+  const fileUrl = `/${file.filename}`;
+  res.json({ success: true, location: fileUrl, url: fileUrl, filename: file.filename });
 });
 
 
@@ -84,7 +108,7 @@ app.get('/api/station-info', (req, res) => {
   res.json({
     stationName: "Elgon Radio Kapchorwa",
     tagline: "We Inform To Inspire",
-    frequencies: ["95.4 FM", "101.5 FM", "102.3 FM", "98.7 FM"],
+    frequencies: ["95.4 FM"],
     streamUrl: "http://stream.elgonradio.ug:8000/stream",
     database: {
       connected: db.isDbConnected(),
@@ -143,7 +167,7 @@ app.get('/api/team', async (req, res) => {
 app.get('/api/news', async (req, res) => {
   if (db.isDbConnected()) {
     try {
-      const result = await db.query('SELECT id, title, published_date AS date, image_url AS image, summary, details FROM news');
+      const result = await db.query('SELECT id, title, COALESCE(author, \'Elgon News Desk\') AS author, published_date AS date, image_url AS image, summary, details FROM news');
       return res.json(result.rows);
     } catch (err) {
       console.error("DB error fetching news:", err.message);
@@ -612,19 +636,20 @@ app.delete('/api/admin/contact-messages/:id', async (req, res) => {
 
 // Create News Article
 app.post('/api/news', async (req, res) => {
-  const { title, summary, details, image, date } = req.body;
+  const { title, summary, details, image, date, author } = req.body;
   if (!title || !summary) {
     return res.status(400).json({ success: false, error: 'Title and summary are required.' });
   }
   const newsId = 'news-' + Date.now();
   const pubDate = date || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const imgUrl = image || 'news-expanded-broadcasting.jpg';
+  const storyAuthor = author || 'Elgon News Desk';
 
   if (db.isDbConnected()) {
     try {
       const result = await db.query(
-        'INSERT INTO news (id, title, published_date, image_url, summary, details) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, title, published_date AS date, image_url AS image, summary, details',
-        [newsId, title, pubDate, imgUrl, summary, details || summary]
+        'INSERT INTO news (id, title, author, published_date, image_url, summary, details) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, title, author, published_date AS date, image_url AS image, summary, details',
+        [newsId, title, storyAuthor, pubDate, imgUrl, summary, details || summary]
       );
       return res.json({ success: true, message: 'News bulletin published successfully!', data: result.rows[0] });
     } catch (err) {
@@ -632,7 +657,7 @@ app.post('/api/news', async (req, res) => {
     }
   }
 
-  const newArticle = { id: newsId, title, date: pubDate, image: imgUrl, summary, details: details || summary };
+  const newArticle = { id: newsId, title, author: storyAuthor, date: pubDate, image: imgUrl, summary, details: details || summary };
   fallbackNews.unshift(newArticle);
   res.json({ success: true, message: 'News bulletin published (fallback memory)!', data: newArticle });
 });
@@ -742,16 +767,17 @@ app.post('/api/team', async (req, res) => {
 // Update News Article
 app.put('/api/news/:id', async (req, res) => {
   const { id } = req.params;
-  const { title, summary, details, image, date } = req.body;
+  const { title, summary, details, image, date, author } = req.body;
   if (!title || !summary) {
     return res.status(400).json({ success: false, error: 'Title and summary are required.' });
   }
+  const storyAuthor = author || 'Elgon News Desk';
 
   if (db.isDbConnected()) {
     try {
       const result = await db.query(
-        'UPDATE news SET title = $1, published_date = $2, image_url = $3, summary = $4, details = $5 WHERE id = $6 RETURNING id, title, published_date AS date, image_url AS image, summary, details',
-        [title, date, image, summary, details || summary, id]
+        'UPDATE news SET title = $1, published_date = $2, image_url = $3, summary = $4, details = $5, author = $6 WHERE id = $7 RETURNING id, title, author, published_date AS date, image_url AS image, summary, details',
+        [title, date, image, summary, details || summary, storyAuthor, id]
       );
       if (result.rows.length > 0) {
         return res.json({ success: true, message: 'News bulletin updated!', data: result.rows[0] });
@@ -768,6 +794,7 @@ app.put('/api/news/:id', async (req, res) => {
     article.details = details || summary;
     if (image) article.image = image;
     if (date) article.date = date;
+    article.author = storyAuthor;
     return res.json({ success: true, message: 'News bulletin updated!', data: article });
   }
   res.status(404).json({ success: false, error: 'News article not found.' });
@@ -995,14 +1022,14 @@ let cmsSettings = {
     badge: "95.4 FM — KAPCHORWA, UGANDA",
     headline: "We Inform To Inspire",
     subtitle: "Broadcasting crystal clear audio, balanced news, 70% Kupsabiny programming, and quality entertainment across 14 districts in eastern Uganda.",
-    image: "background10.jpg",
+    image: "background-optimized.webp",
     primaryCtaText: "Tune In Live",
     primaryCtaLink: "#listen-section",
     secondaryCtaText: "Station Profile",
     secondaryCtaLink: "#about"
   },
   live: {
-    statusText: "Broadcasting Live on 95.4 & 101.5 FM",
+    statusText: "Broadcasting Live on 95.4 FM",
     listenLiveTitle: "LISTEN LIVE TO ELGON RADIO",
     streamNotice: "We broadcast 24/7 — tune in on FM 95.4 or listen live anywhere in the world."
   },
@@ -1058,9 +1085,10 @@ let cmsAnnouncements = [
 
 let cmsMediaLibrary = [
   { id: 'med-1', name: 'Station Logo Header', filename: 'elgon-radio-logo.jpg', url: '/elgon-radio-logo.jpg', type: 'image', size: '124 KB', uploadedAt: '2026-08-10' },
-  { id: 'med-2', name: 'Main Broadcast Banner', filename: 'background10.jpg', url: '/background10.jpg', type: 'image', size: '450 KB', uploadedAt: '2026-08-10' },
-  { id: 'med-3', name: 'Studio News Room', filename: 'news-expanded-broadcasting.jpg', url: '/news-expanded-broadcasting.jpg', type: 'image', size: '380 KB', uploadedAt: '2026-08-11' },
-  { id: 'med-4', name: 'Morning Glory Show Cover', filename: 'morning-glory-show.jpg', url: '/morning-glory-show.jpg', type: 'image', size: '290 KB', uploadedAt: '2026-08-11' }
+  { id: 'med-2', name: 'Kapchorwa Main Street & Mast', filename: 'background-optimized.webp', url: '/background-optimized.webp', type: 'image', size: '507 KB', uploadedAt: '2026-08-10' },
+  { id: 'med-3', name: 'Kapchorwa Townscape View', filename: '1739961673806.jpg', url: '/1739961673806.jpg', type: 'image', size: '576 KB', uploadedAt: '2026-08-10' },
+  { id: 'med-4', name: 'Elgon Mountain Winding Road', filename: '1739961581115.jpg', url: '/1739961581115.jpg', type: 'image', size: '633 KB', uploadedAt: '2026-08-10' },
+  { id: 'med-5', name: 'Scenic Sebei Green Hills', filename: '1739961572556.jpg', url: '/1739961572556.jpg', type: 'image', size: '641 KB', uploadedAt: '2026-08-10' }
 ];
 
 let cmsActivityLog = [

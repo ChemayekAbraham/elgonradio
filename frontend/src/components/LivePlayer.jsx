@@ -98,7 +98,7 @@ const LivePlayer = () => {
         📻 LISTEN LIVE
       </h2>
       <p style={{ color: 'var(--color-gray)', marginBottom: '30px', fontSize: '1.1rem', fontWeight: '400' }}>
-        Broadcasting Crystal Clear Sound across the Elgon Region on 95.4 &amp; 101.5 FM
+        Broadcasting Crystal Clear Sound across the Elgon Region on 95.4 FM
       </p>
 
       <div className="motion-card fade-in-section" style={{

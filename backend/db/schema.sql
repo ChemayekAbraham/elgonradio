@@ -22,11 +22,13 @@ CREATE TABLE IF NOT EXISTS team (
 CREATE TABLE IF NOT EXISTS news (
     id VARCHAR(50) PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) DEFAULT 'Elgon News Desk',
     published_date VARCHAR(100),
     image_url VARCHAR(255),
     summary TEXT,
     details TEXT
 );
+ALTER TABLE news ADD COLUMN IF NOT EXISTS author VARCHAR(255) DEFAULT 'Elgon News Desk';
 
 CREATE TABLE IF NOT EXISTS gossip (
     id SERIAL PRIMARY KEY,

@@ -16,9 +16,11 @@ import AboutSection from './components/AboutSection';
 import Footer from './components/Footer';
 import StudioPortal from './components/StudioPortal';
 import StaffPortal from './components/StaffPortal';
+import ArticleDetailPage from './components/ArticleDetailPage';
 
 function App() {
   const [activeTab, setActiveTab] = useState('home');
+  const [selectedArticleId, setSelectedArticleId] = useState(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [isRateCardOpen, setIsRateCardOpen] = useState(false);
 
@@ -78,6 +80,12 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSelectArticle = (articleId) => {
+    setSelectedArticleId(articleId);
+    setActiveTab('article-detail');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   if (activeTab === 'studio') {
     return (
       <div className="app-container studio-standalone-container">
@@ -117,7 +125,7 @@ function App() {
               onRateCardClick={() => setIsRateCardOpen(true)}
               onAboutClick={() => handleNavClick('about')}
             />
-            <NewsSection newsArticles={newsArticles} />
+            <NewsSection newsArticles={newsArticles} onSelectArticle={handleSelectArticle} />
             <ProgramScheduleTracker
               programmesData={programmesData}
               onListenClick={() => handleNavClick('listen')}
@@ -149,7 +157,16 @@ function App() {
         )}
 
         {activeTab === 'news' && (
-          <NewsSection newsArticles={newsArticles} />
+          <NewsSection newsArticles={newsArticles} onSelectArticle={handleSelectArticle} />
+        )}
+
+        {activeTab === 'article-detail' && (
+          <ArticleDetailPage 
+            article={newsArticles.find(a => a.id === selectedArticleId) || newsArticles[0]} 
+            newsArticles={newsArticles} 
+            onBack={() => handleNavClick('news')} 
+            onSelectArticle={handleSelectArticle} 
+          />
         )}
 
         {activeTab === 'feedback' && (

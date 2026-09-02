@@ -1,7 +1,7 @@
 # 📻 Elgon Radio Kapchorwa
 
 > **"We Inform To Inspire"** — The Leading Voice of the Elgon Region  
-> Broadcasting on **95.4 FM** | **101.5 FM** | **102.3 FM** | **98.7 FM**
+> Broadcasting on **95.4 FM**
 
 A modern full-stack web application built with **React (Vite)** on the frontend and **Node.js (Express) + PostgreSQL Database** on the backend, delivering live streaming radio, DJ mixes, interactive programme schedules, presenter bios, local news bulletins, listener feedback, and contact management.
 
@@ -36,6 +36,19 @@ npm run db:init
 ```
 
 ---
+
+## 🌐 Subdomains & Network Architecture
+
+| Subdomain | Production URL | Local Dev URL | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Main Website** | `https://elgonradio.ug` | `http://localhost:3000` | Public website, live player, news, team bios, schedule |
+| **Live Audio Stream** | `http://stream.elgonradio.ug:8000/stream` | `http://localhost:8000/elgon-radio` | Icecast / Liquidsoap audio streaming broadcast server |
+| **Staff Portal** | `https://staff.elgonradio.ug` | `http://staff.localhost:3000` or `?staff` | Presenter & station staff login & internal portal |
+| **Studio Admin Portal** | `https://admin.elgonradio.ug` | `http://admin.localhost:3000` or `?admin` | Management dashboard for schedule, team, and news updates |
+| **REST API Server** | `https://api.elgonradio.ug` | `http://localhost:5000` | Node.js + Express backend REST API server |
+
+---
+
 
 ## 🚀 Features
 

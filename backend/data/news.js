@@ -2,6 +2,7 @@ module.exports = [
   {
     id: "teryet-high-altitude-news",
     title: "Teryet High Altitude Training Centre Commissioned in Kapchorwa",
+    author: "Biyonjo Michael",
     date: "July 28, 2026",
     image: "background12.jpg",
     summary: "Kapchorwa celebrates a major sports milestone as the World Athletics-certified Teryet High Altitude Training Centre is handed over to boost elite distance runners in Sebei.",
@@ -10,6 +11,7 @@ module.exports = [
   {
     id: "discovery-uganda-run-news",
     title: "Discovery Uganda Run 2026 Nurtures Kapchorwa Youth Talent",
+    author: "Elgon Sports Desk",
     date: "August 02, 2026",
     image: "banner.webp",
     summary: "Over 800 young runners gathered in Kapchorwa for the 2026 Discovery Uganda Run, showcasing rising stars from Kween, Bukwo, and Kapchorwa districts.",
@@ -18,6 +20,7 @@ module.exports = [
   {
     id: "sebei-skilling-hub-news",
     title: "Sebei Presidential Industrial Skilling Hub Injects Shs 1B for Local Youth",
+    author: "Chemayek Abraham",
     date: "June 14, 2026",
     image: "background15.jpg",
     summary: "New agro-processing value addition and maize milling units installed at the Sebei Zonal Industrial Hub to empower Kapchorwa and Kween youth.",
@@ -26,6 +29,7 @@ module.exports = [
   {
     id: "sipi-falls-tourism-news",
     title: "Sipi Falls Eco-Tourism Festival Drives Kapchorwa Community Growth",
+    author: "Elgon News Desk",
     date: "May 19, 2026",
     image: "background5.jpg",
     summary: "Local tour operators, Arabica coffee farmers, and cultural troupes team up for the Sipi Falls Eco-Tourism & Heritage Week in Kapchorwa.",

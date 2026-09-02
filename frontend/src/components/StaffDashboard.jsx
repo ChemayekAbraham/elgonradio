@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import WebsiteManagement from './WebsiteManagement';
+import RichArticleEditor from './RichArticleEditor';
 
 const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
   const isManager = Boolean(
@@ -21,6 +22,7 @@ const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
   // News Form State
   const [newsForm, setNewsForm] = useState({
     title: '',
+    author: staffUser?.name || 'Elgon News Desk',
     summary: '',
     details: '',
     image: 'news-expanded-broadcasting.jpg',
@@ -635,9 +637,15 @@ const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
             <div style={{ backgroundColor: '#ffffff', padding: '28px', borderRadius: '12px', border: '1px solid #e2e8f0', maxWidth: '720px' }}>
               <h3 style={{ fontSize: '1.25rem', fontWeight: '600', margin: '0 0 18px', color: '#0f172a' }}>Post Station News Article</h3>
               <form onSubmit={handleNewsSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div>
-                  <label style={labelStyle}>Headline Title *</label>
-                  <input type="text" placeholder="e.g., Elgon FM Expands Signal Coverage in Sebei Region" value={newsForm.title} onChange={e => setNewsForm({ ...newsForm, title: e.target.value })} style={inputStyle} required />
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label style={labelStyle}>Headline Title *</label>
+                    <input type="text" placeholder="e.g., Elgon FM Expands Signal Coverage in Sebei Region" value={newsForm.title} onChange={e => setNewsForm({ ...newsForm, title: e.target.value })} style={inputStyle} required />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Author (Story By)</label>
+                    <input type="text" placeholder="e.g., Shirley Beats" value={newsForm.author || ''} onChange={e => setNewsForm({ ...newsForm, author: e.target.value })} style={inputStyle} />
+                  </div>
                 </div>
                 <div>
                   <label style={labelStyle}>Short Summary *</label>
@@ -645,7 +653,12 @@ const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
                 </div>
                 <div>
                   <label style={labelStyle}>Full Story Details</label>
-                  <textarea rows="5" placeholder="Detailed content of the news article..." value={newsForm.details} onChange={e => setNewsForm({ ...newsForm, details: e.target.value })} style={inputStyle} />
+                  <RichArticleEditor 
+                    value={newsForm.details} 
+                    onChange={content => setNewsForm({ ...newsForm, details: content })} 
+                    height={380}
+                    placeholder="Detailed content of the news article..."
+                  />
                 </div>
                 <button type="submit" style={submitBtnStyle}>Publish News Article</button>
               </form>

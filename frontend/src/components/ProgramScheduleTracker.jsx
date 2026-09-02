@@ -231,7 +231,7 @@ const ShowDetailModal = ({ show, onClose, onListen }) => {
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
               <div>
                 <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: '600', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Station</p>
-                <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '500', color: '#0f172a' }}>Elgon Radio 95.4 FM · 101.5 FM</p>
+                <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '500', color: '#0f172a' }}>Elgon Radio 95.4 FM</p>
               </div>
             </div>
           </div>

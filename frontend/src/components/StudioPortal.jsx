@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import RichArticleEditor from './RichArticleEditor';
 
 const StudioPortal = ({ 
   programmesData, 
@@ -22,6 +23,7 @@ const StudioPortal = ({
   // 1. News Form
   const [newsForm, setNewsForm] = useState({
     title: '',
+    author: '',
     summary: '',
     details: '',
     image: '',
@@ -88,7 +90,7 @@ const StudioPortal = ({
   const [stationForm, setStationForm] = useState({
     stationName: 'Elgon Radio Kapchorwa',
     tagline: 'We Inform To Inspire',
-    frequencies: '95.4 FM, 101.5 FM, 102.3 FM, 98.7 FM',
+    frequencies: '95.4 FM',
     streamUrl: 'http://stream.elgonradio.ug:8000/stream',
     phone: '+256 700 000 000',
     email: 'info@elgonradio.ug'
@@ -193,6 +195,7 @@ const StudioPortal = ({
     setEditingNewsId(article.id);
     setNewsForm({
       title: article.title || '',
+      author: article.author || '',
       summary: article.summary || '',
       details: article.details || '',
       image: article.image || '',
@@ -204,7 +207,7 @@ const StudioPortal = ({
 
   const resetNewsForm = () => {
     setEditingNewsId(null);
-    setNewsForm({ title: '', summary: '', details: '', image: '', date: '' });
+    setNewsForm({ title: '', author: '', summary: '', details: '', image: '', date: '' });
   };
 
   const handleNewsDelete = (id) => {
@@ -372,27 +375,37 @@ const StudioPortal = ({
            LEFT SIDEBAR NAVIGATION
       ────────────────────────────────────────────── */}
       <aside style={{
-        width: '240px',
+        width: '250px',
         flexShrink: 0,
-        backgroundColor: '#0f172a',
+        backgroundColor: '#0b1329',
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        borderRight: '1px solid rgba(255,255,255,0.07)',
+        borderRight: '1px solid rgba(255,255,255,0.06)',
         position: 'sticky',
         top: 0,
         alignSelf: 'flex-start',
       }}>
         {/* Sidebar logo strip */}
-        <div style={{ padding: '20px 20px 14px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-          <span style={{ display: 'block', fontSize: '0.65rem', fontWeight: '800', color: '#475569', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '4px' }}>Studio Portal</span>
-          <span style={{ fontSize: '0.9rem', fontWeight: '800', color: '#ffffff' }}>Elgon Radio Admin</span>
+        <div style={{ padding: '22px 20px 18px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{
+            width: '38px', height: '38px', borderRadius: '10px',
+            background: 'linear-gradient(135deg, #e60000 0%, #990000 100%)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '1.2rem', boxShadow: '0 4px 12px rgba(230,0,0,0.4)', flexShrink: 0
+          }}>
+            📻
+          </div>
+          <div>
+            <span style={{ display: 'block', fontSize: '0.62rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1.4px' }}>STUDIO PORTAL</span>
+            <span style={{ fontSize: '0.95rem', fontWeight: '800', color: '#ffffff', letterSpacing: '-0.2px' }}>Elgon Radio Admin</span>
+          </div>
         </div>
 
         {/* Nav items */}
-        <nav style={{ flex: 1, padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        <nav style={{ flex: 1, padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {[
-            { id: 'inbox',        icon: '📬', label: 'Command Center',    count: pendingStaffCount + submissions.length + contactMessages.length },
+            { id: 'inbox',        icon: '🎛️', label: 'Command Center',    count: pendingStaffCount + submissions.length + contactMessages.length },
             { id: 'staff-verify', icon: '👥', label: 'Staff Verification', count: pendingStaffCount },
             { id: 'news',         icon: '📰', label: 'News & Bulletins',   count: newsArticles ? newsArticles.length : 0 },
             { id: 'schedule',     icon: '📅', label: 'Show Schedule' },
@@ -409,31 +422,39 @@ const StudioPortal = ({
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: '12px',
                   padding: '11px 14px',
-                  borderRadius: '10px',
+                  borderRadius: '12px',
                   border: 'none',
-                  backgroundColor: isActive ? '#e60000' : 'transparent',
+                  background: isActive ? 'linear-gradient(135deg, #e60000 0%, #b30000 100%)' : 'transparent',
                   color: isActive ? '#ffffff' : '#94a3b8',
-                  fontWeight: isActive ? '600' : '400',
+                  fontWeight: isActive ? '700' : '500',
                   fontSize: '0.875rem',
                   cursor: 'pointer',
                   textAlign: 'left',
                   width: '100%',
-                  transition: 'all 0.15s ease',
-                  boxShadow: isActive ? '0 4px 14px rgba(230,0,0,0.35)' : 'none',
+                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  boxShadow: isActive ? '0 4px 16px rgba(230,0,0,0.38)' : 'none',
                   position: 'relative',
                 }}
                 onMouseEnter={e => { if (!isActive) { e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.06)'; e.currentTarget.style.color = '#ffffff'; } }}
                 onMouseLeave={e => { if (!isActive) { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94a3b8'; } }}
               >
                 {isActive && (
-                  <span style={{ position: 'absolute', left: 0, top: '20%', bottom: '20%', width: '3px', borderRadius: '0 3px 3px 0', backgroundColor: '#fff' }} />
+                  <span style={{ position: 'absolute', left: '-2px', top: '25%', bottom: '25%', width: '4px', borderRadius: '0 4px 4px 0', backgroundColor: '#ffffff' }} />
                 )}
-                <span style={{ fontSize: '1rem', flexShrink: 0 }}>{tab.icon}</span>
+                <span style={{ fontSize: '1.05rem', flexShrink: 0, opacity: isActive ? 1 : 0.85 }}>{tab.icon}</span>
                 <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tab.label}</span>
                 {tab.count !== undefined && tab.count > 0 && (
-                  <span style={{ backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#e60000', color: '#ffffff', borderRadius: '10px', padding: '1px 7px', fontSize: '0.72rem', fontWeight: '600', flexShrink: 0 }}>{tab.count}</span>
+                  <span style={{
+                    backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#e60000',
+                    color: '#ffffff',
+                    borderRadius: '12px',
+                    padding: '2px 8px',
+                    fontSize: '0.72rem',
+                    fontWeight: '800',
+                    flexShrink: 0
+                  }}>{tab.count}</span>
                 )}
               </button>
             );
@@ -441,113 +462,17 @@ const StudioPortal = ({
         </nav>
 
         {/* Sidebar footer */}
-        <div style={{ padding: '14px 16px', borderTop: '1px solid rgba(255,255,255,0.08)', fontSize: '0.72rem', color: '#475569' }}>
-          Elgon Radio · v2.0<br />
-          <span style={{ color: '#10b981' }}>● Online</span>
+        <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', fontSize: '0.75rem', color: '#64748b' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', boxShadow: '0 0 8px #10b981' }} />
+            <span style={{ color: '#10b981', fontWeight: '700' }}>ON AIR — 95.4 FM</span>
+          </div>
+          <p style={{ margin: '4px 0 0', fontSize: '0.7rem', color: '#475569' }}>Kapchorwa, Uganda</p>
         </div>
       </aside>
 
       {/* ── RIGHT CONTENT PANEL ── */}
-      <div style={{ flex: 1, padding: '28px 28px 60px', minWidth: 0 }}>
-
-      {/* Station Manager Header Card — only shown on non-dashboard tabs */}
-      {activeTab !== 'inbox' && <div style={{
-        backgroundColor: 'var(--color-dark-surface)',
-        color: '#ffffff',
-        borderRadius: 'var(--radius-lg)',
-        padding: '32px',
-        marginBottom: '32px',
-        boxShadow: 'var(--shadow-lg)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: '20px'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-          <img 
-            src="/elgon-radio-logo.jpg" 
-            alt="Elgon Radio Logo" 
-            style={{
-              width: '72px',
-              height: '72px',
-              borderRadius: '50%',
-              objectFit: 'contain',
-              border: '3px solid var(--color-red)',
-              boxShadow: '0 4px 14px rgba(230,0,0,0.4)',
-              backgroundColor: '#ffffff',
-              flexShrink: 0
-            }}
-          />
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px' }}>
-              <span style={{
-                backgroundColor: 'var(--color-red)',
-                color: '#ffffff',
-                padding: '4px 12px',
-                borderRadius: '20px',
-                fontSize: '0.8rem',
-                fontWeight: '800',
-                letterSpacing: '1px',
-                textTransform: 'uppercase',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}>
-                <span style={{
-                  width: '8px',
-                  height: '8px',
-                  borderRadius: '50%',
-                  backgroundColor: '#ffffff',
-                  animation: 'pulseGlow 1.5s infinite'
-                }}></span>
-                SUPER ADMIN CONTROL
-              </span>
-              <span style={{
-                backgroundColor: 'rgba(245, 158, 11, 0.2)',
-                color: 'var(--accent-gold)',
-                padding: '4px 12px',
-                borderRadius: '20px',
-                fontSize: '0.8rem',
-                fontWeight: '700',
-                border: '1px solid rgba(245, 158, 11, 0.4)'
-              }}>
-                studio.elgonradio.ug
-              </span>
-            </div>
-            <h1 style={{ fontSize: '2.2rem', fontWeight: '800', margin: 0, color: '#ffffff' }}>
-              Elgon Radio <span style={{ color: 'var(--color-red)' }}>Studio Admin Portal</span>
-            </h1>
-            <p style={{ color: '#94a3b8', margin: '4px 0 0', fontSize: '0.95rem' }}>
-              Standalone Super Admin Console for Elgon Radio (studio.elgonradio.ug). Independent master control over staff account approvals, news publishing, show schedule, and system settings.
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-          <div style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.05)',
-            padding: '12px 18px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            textAlign: 'center'
-          }}>
-            <span style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>Frequencies</span>
-            <span style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--accent-gold)' }}>95.4 | 101.5 | 102.3 FM</span>
-          </div>
-          <div style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.05)',
-            padding: '12px 18px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            textAlign: 'center'
-          }}>
-            <span style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>Status</span>
-            <span style={{ fontSize: '0.95rem', fontWeight: '700', color: '#10b981' }}>● Live Stream Active</span>
-          </div>
-        </div>
-      </div>}
+      <div style={{ flex: 1, padding: '28px 32px 60px', minWidth: 0, backgroundColor: '#f8fafc' }}>
 
       {/* Toast Alert Banner */}
       {statusMessage && (
@@ -556,10 +481,10 @@ const StudioPortal = ({
           borderLeft: `5px solid ${statusMessage.error ? '#ef4444' : '#10b981'}`,
           color: statusMessage.error ? '#991b1b' : '#166534',
           padding: '14px 20px',
-          borderRadius: 'var(--radius-sm)',
+          borderRadius: '12px',
           marginBottom: '24px',
           fontWeight: '600',
-          boxShadow: 'var(--shadow-sm)',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.04)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center'
@@ -589,10 +514,10 @@ const StudioPortal = ({
         })();
 
         const statCards = [
-          { label: 'Active Programmes', value: totalProgrammes, delta: '+2', positive: true, color: '#6366f1', bg: 'rgba(99,102,241,0.08)', link: 'schedule' },
-          { label: 'Staff Members', value: totalTeam, delta: '+1', positive: true, color: '#10b981', bg: 'rgba(16,185,129,0.08)', link: 'team' },
-          { label: 'News Articles', value: totalNews, delta: '+5', positive: true, color: '#f59e0b', bg: 'rgba(245,158,11,0.08)', link: 'news' },
-          { label: 'Pending Reviews', value: pendingStaffCount + submissions.length + contactMessages.length, delta: pendingStaffCount > 0 ? 'Action' : 'Clear', positive: pendingStaffCount === 0, color: '#e60000', bg: 'rgba(230,0,0,0.08)', link: 'staff-verify' },
+          { label: 'Active Programmes', value: totalProgrammes, delta: '+2', positive: true, color: '#6366f1', bg: 'rgba(99,102,241,0.12)', icon: '📻', link: 'schedule' },
+          { label: 'Staff Members', value: totalTeam, delta: '+1', positive: true, color: '#10b981', bg: 'rgba(16,185,129,0.12)', icon: '👥', link: 'team' },
+          { label: 'News Articles', value: totalNews, delta: '+5', positive: true, color: '#f59e0b', bg: 'rgba(245,158,11,0.12)', icon: '📰', link: 'news' },
+          { label: 'Pending Reviews', value: pendingStaffCount + submissions.length + contactMessages.length, delta: pendingStaffCount > 0 ? 'Action Required' : '✓ Clear', positive: pendingStaffCount === 0, color: '#e60000', bg: 'rgba(230,0,0,0.12)', icon: '🔔', link: 'staff-verify' },
         ];
 
         return (
@@ -604,195 +529,227 @@ const StudioPortal = ({
               marginBottom: '28px', gap: '16px', flexWrap: 'wrap',
             }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: '700', color: '#0f172a' }}>
-                  {greeting}, Admin
+                <h2 style={{ margin: 0, fontSize: '1.65rem', fontWeight: '800', color: '#0f172a', letterSpacing: '-0.3px' }}>
+                  {greeting}, Admin 👋
                 </h2>
-                <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '0.9rem' }}>
-                  Here's your Elgon Radio dashboard overview
+                <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '0.9rem', fontWeight: '500' }}>
+                  Here's your Elgon Radio 95.4 FM studio dashboard overview
                 </p>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 {/* Search */}
-                <div style={{ position: 'relative' }}>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <span style={{ position: 'absolute', left: '12px', color: '#94a3b8', fontSize: '0.9rem' }}>🔍</span>
                   <input
                     type="text"
                     placeholder="Type to search…"
                     style={{
-                      padding: '9px 16px',
-                      borderRadius: '10px',
+                      padding: '10px 16px 10px 36px',
+                      borderRadius: '12px',
                       border: '1.5px solid #e2e8f0',
                       fontSize: '0.875rem',
-                      width: '220px',
+                      width: '230px',
                       outline: 'none',
-                      backgroundColor: '#f8fafc',
+                      backgroundColor: '#ffffff',
                       color: '#0f172a',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
+                      transition: 'all 0.2s ease',
                     }}
+                    onFocus={e => e.target.style.borderColor = '#6366f1'}
+                    onBlur={e => e.target.style.borderColor = '#e2e8f0'}
                   />
                 </div>
 
                 {/* Notification indicator */}
                 <div style={{ position: 'relative', cursor: 'pointer' }}>
                   <div style={{
-                    width: '38px', height: '38px', borderRadius: '10px',
-                    backgroundColor: '#f8fafc', border: '1.5px solid #e2e8f0',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '0.85rem', color: '#64748b', fontWeight: '600',
+                    padding: '8px 14px', borderRadius: '12px',
+                    backgroundColor: '#ffffff', border: '1.5px solid #e2e8f0',
+                    display: 'flex', alignItems: 'center', gap: '6px',
+                    fontSize: '0.85rem', color: '#334155', fontWeight: '700',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
                   }}>
-                    Alerts
+                    <span>🔔</span> Alerts
                   </div>
                   {(pendingStaffCount + submissions.length) > 0 && (
                     <span style={{
                       position: 'absolute', top: '-4px', right: '-4px',
                       backgroundColor: '#e60000', color: '#fff',
-                      borderRadius: '10px', fontSize: '0.65rem', fontWeight: '700',
-                      padding: '1px 5px', minWidth: '16px', textAlign: 'center',
+                      borderRadius: '10px', fontSize: '0.68rem', fontWeight: '800',
+                      padding: '2px 6px', minWidth: '18px', textAlign: 'center',
+                      boxShadow: '0 2px 8px rgba(230,0,0,0.4)',
                     }}>{pendingStaffCount + submissions.length}</span>
                   )}
                 </div>
 
                 {/* Admin avatar */}
                 <div style={{
-                  display: 'flex', alignItems: 'center', gap: '8px',
-                  padding: '6px 14px 6px 6px',
-                  borderRadius: '10px', border: '1.5px solid #e2e8f0',
-                  backgroundColor: '#f8fafc', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: '10px',
+                  padding: '6px 14px 6px 8px',
+                  borderRadius: '12px', border: '1.5px solid #e2e8f0',
+                  backgroundColor: '#ffffff', cursor: 'pointer',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
                 }}>
                   <div style={{
-                    width: '28px', height: '28px', borderRadius: '8px',
-                    backgroundColor: '#e60000', color: '#fff',
+                    width: '32px', height: '32px', borderRadius: '10px',
+                    background: 'linear-gradient(135deg, #e60000 0%, #b30000 100%)', color: '#fff',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontWeight: '700', fontSize: '0.8rem',
+                    fontWeight: '800', fontSize: '0.85rem', boxShadow: '0 2px 6px rgba(230,0,0,0.3)',
                   }}>A</div>
-                  <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#0f172a' }}>Admin</span>
+                  <div>
+                    <span style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', color: '#0f172a', lineHeight: 1.1 }}>Admin</span>
+                    <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: '700' }}>● Online</span>
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* ── Metric stat cards ────────────────────────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '16px', marginBottom: '24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '18px', marginBottom: '24px' }}>
               {statCards.map((card) => (
                 <div
                   key={card.label}
                   onClick={() => setActiveTab(card.link)}
                   style={{
                     backgroundColor: '#ffffff',
-                    borderRadius: '14px',
-                    padding: '20px 22px',
-                    boxShadow: '0 2px 12px rgba(15,23,42,0.07)',
+                    borderRadius: '16px',
+                    padding: '22px 24px',
+                    boxShadow: '0 4px 16px rgba(15,23,42,0.04), 0 1px 3px rgba(0,0,0,0.02)',
                     border: '1px solid #f1f5f9',
                     cursor: 'pointer',
-                    transition: 'transform 0.15s, box-shadow 0.15s',
-                    display: 'flex', flexDirection: 'column', gap: '10px',
+                    transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                    display: 'flex', flexDirection: 'column', gap: '12px',
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(15,23,42,0.12)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 2px 12px rgba(15,23,42,0.07)'; }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 28px rgba(15,23,42,0.08)'; e.currentTarget.style.borderColor = card.color; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(15,23,42,0.04)'; e.currentTarget.style.borderColor = '#f1f5f9'; }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{
-                      width: '40px', height: '40px', borderRadius: '10px',
+                      width: '46px', height: '46px', borderRadius: '12px',
                       backgroundColor: card.bg, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '1.1rem',
-                    }}>{card.icon}</div>
+                      fontSize: '1.3rem', color: card.color,
+                    }}>
+                      {card.icon}
+                    </div>
                     <span style={{
-                      fontSize: '0.72rem', fontWeight: '800',
+                      fontSize: '0.74rem', fontWeight: '800',
                       color: card.positive ? '#10b981' : '#ef4444',
                       backgroundColor: card.positive ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
-                      padding: '3px 8px', borderRadius: '20px',
-                    }}>{card.positive ? '▲' : '▼'} {card.delta}</span>
+                      padding: '4px 10px', borderRadius: '20px',
+                    }}>{card.delta}</span>
                   </div>
                   <div>
-                    <div style={{ fontSize: '2rem', fontWeight: '900', color: '#0f172a', lineHeight: 1 }}>{card.value}</div>
-                    <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: '600', marginTop: '4px' }}>{card.label}</div>
+                    <div style={{ fontSize: '2.1rem', fontWeight: '900', color: '#0f172a', lineHeight: 1, letterSpacing: '-0.5px' }}>{card.value}</div>
+                    <div style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: '600', marginTop: '6px' }}>{card.label}</div>
                   </div>
                 </div>
               ))}
             </div>
 
             {/* ── Main two-column area ─────────────────────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '20px', marginBottom: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', marginBottom: '24px' }}>
 
               {/* LEFT — Pending Activity Feed */}
-              <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '22px', boxShadow: '0 2px 12px rgba(15,23,42,0.07)', border: '1px solid #f1f5f9' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-                  <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '800', color: '#0f172a' }}>📋 Pending Activity</h3>
+              <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 16px rgba(15,23,42,0.04)', border: '1px solid #f1f5f9' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '1.1rem' }}>📋</span>
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800', color: '#0f172a' }}>Pending Activity</h3>
+                  </div>
                   <div style={{ display: 'flex', gap: '6px' }}>
                     {['All', 'Staff', 'Music', 'Contact'].map(f => (
                       <span key={f} style={{
-                        padding: '4px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700',
+                        padding: '5px 14px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700',
                         backgroundColor: f === 'All' ? '#0f172a' : '#f1f5f9',
-                        color: f === 'All' ? '#fff' : '#64748b', cursor: 'pointer',
+                        color: f === 'All' ? '#ffffff' : '#64748b', cursor: 'pointer', transition: 'all 0.15s ease',
                       }}>{f}</span>
                     ))}
                   </div>
                 </div>
 
-                {/* Pending staff */}
+                {/* Pending items check */}
                 {staffAccounts.filter(s => s.status === 'pending').length === 0 && submissions.length === 0 && contactMessages.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
-                    <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>✅</div>
-                    <p style={{ fontWeight: '700', margin: 0 }}>All caught up! No pending items.</p>
+                  <div style={{
+                    textAlign: 'center', padding: '48px 24px', color: '#94a3b8',
+                    backgroundColor: '#f8fafc', borderRadius: '14px', border: '1.5px dashed #e2e8f0'
+                  }}>
+                    <div style={{ fontSize: '2.8rem', marginBottom: '10px' }}>✨</div>
+                    <p style={{ fontWeight: '800', margin: 0, color: '#334155', fontSize: '1rem' }}>All caught up! No pending reviews.</p>
+                    <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#94a3b8' }}>Staff registrations, music submissions, and inquiries will show up here.</p>
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     {staffAccounts.filter(s => s.status === 'pending').map(staff => (
                       <div key={staff.id} style={{
-                        display: 'flex', alignItems: 'center', gap: '12px',
-                        padding: '12px 14px', borderRadius: '10px', backgroundColor: '#fefce8',
-                        border: '1px solid #fef08a',
+                        display: 'flex', alignItems: 'center', gap: '14px',
+                        padding: '14px 16px', borderRadius: '12px', backgroundColor: '#fffbeb',
+                        border: '1px solid #fde68a',
                       }}>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: '#f59e0b', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.9rem', flexShrink: 0 }}>
+                        <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#f59e0b', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '1rem', flexShrink: 0 }}>
                           {staff.name?.charAt(0) || 'S'}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ margin: 0, fontWeight: '800', fontSize: '0.88rem', color: '#0f172a' }}>{staff.name}</p>
-                          <p style={{ margin: 0, fontSize: '0.75rem', color: '#92400e' }}>Staff registration — {staff.role}</p>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <p style={{ margin: 0, fontWeight: '800', fontSize: '0.9rem', color: '#0f172a' }}>{staff.name}</p>
+                            <span style={{ fontSize: '0.68rem', backgroundColor: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: '6px', fontWeight: '800' }}>STAFF VERIFICATION</span>
+                          </div>
+                          <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#92400e' }}>{staff.role} — {staff.email}</p>
                         </div>
-                        <div style={{ display: 'flex', gap: '6px' }}>
-                          <button onClick={() => handleVerifyStaff(staff.id, 'approved')} style={{ padding: '5px 12px', borderRadius: '8px', border: 'none', backgroundColor: '#10b981', color: '#fff', fontWeight: '800', fontSize: '0.75rem', cursor: 'pointer' }}>Approve</button>
-                          <button onClick={() => handleVerifyStaff(staff.id, 'rejected')} style={{ padding: '5px 12px', borderRadius: '8px', border: 'none', backgroundColor: '#f1f5f9', color: '#64748b', fontWeight: '700', fontSize: '0.75rem', cursor: 'pointer' }}>Reject</button>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button onClick={() => handleVerifyStaff(staff.id, 'approved')} style={{ padding: '6px 14px', borderRadius: '8px', border: 'none', backgroundColor: '#10b981', color: '#fff', fontWeight: '800', fontSize: '0.78rem', cursor: 'pointer', boxShadow: '0 2px 6px rgba(16,185,129,0.3)' }}>Approve</button>
+                          <button onClick={() => handleVerifyStaff(staff.id, 'rejected')} style={{ padding: '6px 14px', borderRadius: '8px', border: 'none', backgroundColor: '#f1f5f9', color: '#64748b', fontWeight: '700', fontSize: '0.78rem', cursor: 'pointer' }}>Reject</button>
                         </div>
                       </div>
                     ))}
 
                     {submissions.slice(0, 3).map(sub => (
                       <div key={sub.id} style={{
-                        display: 'flex', alignItems: 'center', gap: '12px',
-                        padding: '12px 14px', borderRadius: '10px', backgroundColor: '#fef2f2',
+                        display: 'flex', alignItems: 'center', gap: '14px',
+                        padding: '14px 16px', borderRadius: '12px', backgroundColor: '#fef2f2',
                         border: '1px solid #fecaca',
                       }}>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: '#e60000', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0 }}>🎵</div>
+                        <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#e60000', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', flexShrink: 0 }}>🎵</div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ margin: 0, fontWeight: '800', fontSize: '0.88rem', color: '#0f172a' }}>"{sub.songTitle || sub.song_title}"</p>
-                          <p style={{ margin: 0, fontSize: '0.75rem', color: '#991b1b' }}>by {sub.artistName || sub.artist_name} · {sub.genre || 'Afrobeats'}</p>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <p style={{ margin: 0, fontWeight: '800', fontSize: '0.9rem', color: '#0f172a' }}>"{sub.songTitle || sub.song_title}"</p>
+                            <span style={{ fontSize: '0.68rem', backgroundColor: '#fee2e2', color: '#991b1b', padding: '2px 8px', borderRadius: '6px', fontWeight: '800' }}>MUSIC SUBMISSION</span>
+                          </div>
+                          <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#991b1b' }}>by {sub.artistName || sub.artist_name} · {sub.genre || 'Afrobeats'}</p>
                         </div>
-                        <a href={sub.songUrl || sub.song_url} target="_blank" rel="noopener noreferrer" style={{ padding: '5px 12px', borderRadius: '8px', backgroundColor: '#0f172a', color: '#fff', fontWeight: '700', fontSize: '0.75rem', textDecoration: 'none' }}>▶ Review</a>
+                        <a href={sub.songUrl || sub.song_url} target="_blank" rel="noopener noreferrer" style={{ padding: '6px 14px', borderRadius: '8px', backgroundColor: '#0f172a', color: '#fff', fontWeight: '800', fontSize: '0.78rem', textDecoration: 'none' }}>▶ Review Track</a>
                       </div>
                     ))}
 
                     {contactMessages.slice(0, 2).map(msg => (
                       <div key={msg.id} style={{
-                        display: 'flex', alignItems: 'center', gap: '12px',
-                        padding: '12px 14px', borderRadius: '10px', backgroundColor: '#f0f9ff',
+                        display: 'flex', alignItems: 'center', gap: '14px',
+                        padding: '14px 16px', borderRadius: '12px', backgroundColor: '#f0f9ff',
                         border: '1px solid #bae6fd',
                       }}>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: '#0ea5e9', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0 }}>✉️</div>
+                        <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#0ea5e9', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', flexShrink: 0 }}>✉️</div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ margin: 0, fontWeight: '800', fontSize: '0.88rem', color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{msg.name || 'Anonymous'}</p>
-                          <p style={{ margin: 0, fontSize: '0.75rem', color: '#0369a1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{msg.subject || 'General inquiry'}</p>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <p style={{ margin: 0, fontWeight: '800', fontSize: '0.9rem', color: '#0f172a' }}>{msg.name || 'Anonymous'}</p>
+                            <span style={{ fontSize: '0.68rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '6px', fontWeight: '800' }}>LISTENER INQUIRY</span>
+                          </div>
+                          <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#0369a1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{msg.subject || 'General inquiry'}</p>
                         </div>
-                        <button onClick={() => setActiveTab('contact')} style={{ padding: '5px 12px', borderRadius: '8px', border: '1px solid #bae6fd', backgroundColor: '#fff', color: '#0369a1', fontWeight: '700', fontSize: '0.75rem', cursor: 'pointer' }}>View</button>
+                        <button onClick={() => setActiveTab('contact')} style={{ padding: '6px 14px', borderRadius: '8px', border: '1px solid #bae6fd', backgroundColor: '#fff', color: '#0369a1', fontWeight: '800', fontSize: '0.78rem', cursor: 'pointer' }}>Read Inquiry</button>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* RIGHT — Active Programmes (like "Active Projects") */}
-              <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '22px', boxShadow: '0 2px 12px rgba(15,23,42,0.07)', border: '1px solid #f1f5f9' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-                  <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '800', color: '#0f172a' }}>📻 Active Shows</h3>
-                  <button onClick={() => setActiveTab('schedule')} style={{ background: 'none', border: 'none', color: '#e60000', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}>See All</button>
+              {/* RIGHT — Active Programmes */}
+              <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 16px rgba(15,23,42,0.04)', border: '1px solid #f1f5f9' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '1.1rem' }}>📻</span>
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800', color: '#0f172a' }}>Active Shows</h3>
+                  </div>
+                  <button onClick={() => setActiveTab('schedule')} style={{ background: 'none', border: 'none', color: '#e60000', fontWeight: '800', fontSize: '0.8rem', cursor: 'pointer' }}>See Schedule →</button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {(programmesData ? [
@@ -803,19 +760,21 @@ const StudioPortal = ({
                     const colors = ['#6366f1','#e60000','#10b981','#f59e0b','#0ea5e9','#8b5cf6'];
                     const c = colors[i % colors.length];
                     return (
-                      <div key={show.id || i} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '10px', backgroundColor: '#f8fafc' }}>
-                        <div style={{ width: '34px', height: '34px', borderRadius: '8px', backgroundColor: c, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.85rem', flexShrink: 0 }}>
-                          {show.title?.charAt(0) || '?'}
+                      <div key={show.id || i} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 14px', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px solid #f1f5f9' }}>
+                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: c, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.9rem', flexShrink: 0, boxShadow: `0 2px 8px ${c}40` }}>
+                          {show.title?.charAt(0) || '📻'}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ margin: 0, fontSize: '0.82rem', fontWeight: '800', color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{show.title}</p>
-                          <p style={{ margin: 0, fontSize: '0.72rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{show.host || show.host_name}</p>
+                          <p style={{ margin: 0, fontSize: '0.84rem', fontWeight: '800', color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{show.title}</p>
+                          <p style={{ margin: '1px 0 0', fontSize: '0.73rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{show.host || show.host_name}</p>
                         </div>
-                        <span style={{ fontSize: '0.7rem', color: '#94a3b8', whiteSpace: 'nowrap', flexShrink: 0 }}>🕐 {(show.time || show.time_slot || '').split(' - ')[0]}</span>
+                        <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: '700', backgroundColor: '#ffffff', padding: '3px 8px', borderRadius: '8px', border: '1px solid #e2e8f0', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                          🕐 {(show.time || show.time_slot || '').split(' - ')[0]}
+                        </span>
                       </div>
                     );
                   })}
-                  {!programmesData && <p style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', padding: '20px 0' }}>Loading shows…</p>}
+                  {!programmesData && <p style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', padding: '24px 0' }}>Loading shows…</p>}
                 </div>
               </div>
             </div>
@@ -824,45 +783,48 @@ const StudioPortal = ({
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
 
               {/* Station Quick Stats */}
-              <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '22px', boxShadow: '0 2px 12px rgba(15,23,42,0.07)', border: '1px solid #f1f5f9' }}>
-                <h3 style={{ margin: '0 0 16px', fontSize: '1rem', fontWeight: '800', color: '#0f172a' }}>🏢 Station Overview</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 16px rgba(15,23,42,0.04)', border: '1px solid #f1f5f9' }}>
+                <h3 style={{ margin: '0 0 18px', fontSize: '1.05rem', fontWeight: '800', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>🏢</span> Station Overview
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   {[
-                    { label: 'Frequencies', value: '95.4 · 101.5 · 102.3 FM', icon: '📡' },
-                    { label: 'Stream Status', value: '● Live', icon: '🎙️', green: true },
+                    { label: 'Frequency', value: '95.4 FM', icon: '📡' },
+                    { label: 'Stream Status', value: '● Live Stream', icon: '🎙️', green: true },
                     { label: 'Location', value: 'Kapchorwa, Uganda', icon: '📍' },
-                    { label: 'Founded', value: 'Elgon FM', icon: '🏆' },
+                    { label: 'Station Name', value: 'Elgon Radio 95.4', icon: '📻' },
                   ].map(item => (
-                    <div key={item.label} style={{ padding: '14px', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #f1f5f9' }}>
-                      <p style={{ margin: '0 0 4px', fontSize: '0.72rem', color: '#94a3b8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{item.icon} {item.label}</p>
-                      <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: '800', color: item.green ? '#10b981' : '#0f172a' }}>{item.value}</p>
+                    <div key={item.label} style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px solid #f1f5f9' }}>
+                      <p style={{ margin: '0 0 4px', fontSize: '0.72rem', color: '#94a3b8', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.6px' }}>{item.icon} {item.label}</p>
+                      <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: '800', color: item.green ? '#10b981' : '#0f172a' }}>{item.value}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Latest Contacts (like "Latest Clients") */}
-              <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '22px', boxShadow: '0 2px 12px rgba(15,23,42,0.07)', border: '1px solid #f1f5f9' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                  <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '800', color: '#0f172a' }}>✉️ Latest Inquiries</h3>
-                  <button onClick={() => setActiveTab('contact')} style={{ background: 'none', border: 'none', color: '#e60000', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}>See All</button>
+              {/* Latest Contacts */}
+              <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 16px rgba(15,23,42,0.04)', border: '1px solid #f1f5f9' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>✉️</span> Latest Inquiries
+                  </h3>
+                  <button onClick={() => setActiveTab('contact')} style={{ background: 'none', border: 'none', color: '#e60000', fontWeight: '800', fontSize: '0.8rem', cursor: 'pointer' }}>View All →</button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {contactMessages.length === 0 ? (
-                    <p style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', padding: '16px 0' }}>No inquiries yet.</p>
-                  ) : contactMessages.slice(0, 4).map((msg, i) => {
+                    <p style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', padding: '20px 0' }}>No inquiries received yet.</p>
+                  ) : contactMessages.slice(0, 3).map((msg, i) => {
                     const colors = ['#6366f1','#10b981','#f59e0b','#e60000'];
-                    const statusColors = { pending: '#f59e0b', done: '#10b981', paid: '#6366f1' };
                     return (
-                      <div key={msg.id || i} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{ width: '34px', height: '34px', borderRadius: '10px', backgroundColor: colors[i % 4], color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.85rem', flexShrink: 0 }}>
+                      <div key={msg.id || i} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 14px', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px solid #f1f5f9' }}>
+                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: colors[i % 4], color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '0.9rem', flexShrink: 0 }}>
                           {(msg.name || 'A').charAt(0)}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ margin: 0, fontSize: '0.83rem', fontWeight: '800', color: '#0f172a' }}>{msg.name || 'Anonymous'}</p>
-                          <p style={{ margin: 0, fontSize: '0.72rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{msg.subject || 'General inquiry'}</p>
+                          <p style={{ margin: 0, fontSize: '0.84rem', fontWeight: '800', color: '#0f172a' }}>{msg.name || 'Anonymous'}</p>
+                          <p style={{ margin: '1px 0 0', fontSize: '0.73rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{msg.subject || 'General inquiry'}</p>
                         </div>
-                        <button onClick={() => setActiveTab('contact')} style={{ padding: '5px 14px', borderRadius: '8px', border: '1px solid #e2e8f0', backgroundColor: '#fff', color: '#475569', fontWeight: '700', fontSize: '0.72rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>Chat</button>
+                        <button onClick={() => setActiveTab('contact')} style={{ padding: '6px 14px', borderRadius: '8px', border: '1px solid #e2e8f0', backgroundColor: '#ffffff', color: '#334155', fontWeight: '800', fontSize: '0.74rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>View</button>
                       </div>
                     );
                   })}
@@ -871,6 +833,7 @@ const StudioPortal = ({
             </div>
 
           </div>
+
         );
       })()}
 
@@ -1061,16 +1024,25 @@ const StudioPortal = ({
 
               <div>
                 <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Full Article Details</label>
-                <textarea 
-                  rows="4"
-                  placeholder="Detailed news article body text..."
+                <RichArticleEditor 
                   value={newsForm.details}
-                  onChange={(e) => setNewsForm({ ...newsForm, details: e.target.value })}
-                  style={inputStyle}
+                  onChange={(content) => setNewsForm({ ...newsForm, details: content })}
+                  height={380}
+                  placeholder="Detailed news article body text..."
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Author (Story By)</label>
+                  <input 
+                    type="text"
+                    placeholder="e.g., Elgon News Desk or Biyonjo Michael"
+                    value={newsForm.author || ''}
+                    onChange={(e) => setNewsForm({ ...newsForm, author: e.target.value })}
+                    style={inputStyle}
+                  />
+                </div>
                 <div>
                   <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Image Asset URL</label>
                   <input 
