@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import WebsiteManagement from './WebsiteManagement';
 import RichArticleEditor from './RichArticleEditor';
 
@@ -10,7 +11,30 @@ const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
   );
 
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth <= 900 : false);
   const [statusMessage, setStatusMessage] = useState(null);
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 900;
+      setIsMobile(mobile);
+      if (!mobile) setIsMobileNavOpen(false);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile && isMobileNavOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isMobile, isMobileNavOpen]);
   const [searchQuery, setSearchQuery] = useState('');
   
   // Real Data states from backend API
@@ -230,155 +254,398 @@ const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
   );
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      width: '100%',
-      backgroundColor: '#f8fafc',
-      display: 'flex',
-      fontFamily: 'Inter, sans-serif'
-    }}>
+    <div style={{ minHeight: '100vh', width: '100%', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
 
-      {/* ── 1. LEFT SIDEBAR PANEL (Full Screen Height Dark Slate Navy) ── */}
-      <div style={{
-        width: '260px',
-        backgroundColor: '#1e293b',
-        color: '#ffffff',
-        display: 'flex',
-        flexDirection: 'column',
+      {/* ── Mobile Top Header Bar (3 lines hamburger button) ── */}
+      <div className="staff-mobile-header" style={{
+        display: 'none',
+        alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '24px 0',
-        position: 'relative',
-        flexShrink: 0,
-        boxShadow: '4px 0 16px rgba(0,0,0,0.06)'
+        padding: '12px 16px',
+        backgroundColor: '#1e293b',
+        borderBottom: '1px solid rgba(255,255,255,0.08)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 950
       }}>
-        {/* Close / Sign Out icon at top right */}
-        <button 
-          onClick={onLogout}
-          title="Sign Out"
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{
+            width: '32px', height: '32px', borderRadius: '50%',
+            backgroundColor: '#ec4899', color: '#ffffff',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '0.9rem', fontWeight: 'bold'
+          }}>
+            {staffUser?.name ? staffUser.name.charAt(0).toUpperCase() : 'S'}
+          </div>
+          <div>
+            <span style={{ display: 'block', fontSize: '0.6rem', fontWeight: '800', color: '#94a3b8', textTransform: 'uppercase' }}>STAFF PORTAL</span>
+            <span style={{ fontSize: '0.9rem', fontWeight: '800', color: '#ffffff' }}>{staffUser?.name || 'Staff Member'}</span>
+          </div>
+        </div>
+
+        {/* 3-lines Hamburger Button */}
+        <button
+          onClick={() => setIsMobileNavOpen(!isMobileNavOpen)}
+          aria-label="Toggle navigation menu"
           style={{
-            position: 'absolute',
-            top: '16px',
-            right: '16px',
-            background: 'none',
-            border: 'none',
-            color: '#94a3b8',
-            fontSize: '1rem',
-            cursor: 'pointer'
+            background: isMobileNavOpen ? '#e60000' : 'rgba(255,255,255,0.08)',
+            border: '1px solid rgba(255,255,255,0.15)',
+            borderRadius: '8px',
+            padding: '8px',
+            color: '#ffffff',
+            cursor: 'pointer',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: '4px',
+            width: '38px',
+            height: '38px',
+            transition: 'all 0.2s ease'
           }}
         >
-          ✕
+          {isMobileNavOpen ? (
+            <span style={{ fontSize: '1.2rem', lineHeight: '1', fontWeight: 'bold' }}>✕</span>
+          ) : (
+            <>
+              <span style={{ display: 'block', width: '20px', height: '2px', backgroundColor: '#ffffff', borderRadius: '2px' }} />
+              <span style={{ display: 'block', width: '20px', height: '2px', backgroundColor: '#ffffff', borderRadius: '2px' }} />
+              <span style={{ display: 'block', width: '20px', height: '2px', backgroundColor: '#ffffff', borderRadius: '2px' }} />
+            </>
+          )}
         </button>
-
-        <div>
-          {/* User Profile Avatar Section */}
-          <div style={{ textAlign: 'center', padding: '10px 20px 24px' }}>
-            <div style={{
-              width: '88px',
-              height: '88px',
-              borderRadius: '50%',
-              backgroundColor: '#ec4899',
-              margin: '0 auto 12px',
-              border: '3px solid #ffffff',
-              overflow: 'hidden',
-              boxShadow: '0 4px 14px rgba(0,0,0,0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
-              <img
-                src={staffUser?.email === 'shirley@elgonradio.ug' ? '/1739961603277.jpg' : '/background10.jpg'}
-                alt={staffUser?.name || 'Staff User'}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                onError={(e) => { e.target.src = '/background10.jpg'; }}
-              />
-            </div>
-
-            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '700', color: '#ffffff' }}>
-              {staffUser?.name || 'DJ Shirley Beats'}
-            </h3>
-
-            {/* Pink accent underline */}
-            <div style={{
-              width: '40px',
-              height: '2px',
-              backgroundColor: '#ec4899',
-              margin: '8px auto'
-            }} />
-
-            <p style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8', fontWeight: '400' }}>
-              {staffUser?.role || (isManager ? 'Station Manager & Lead Producer' : 'Presenter')}
-            </p>
-          </div>
-
-          {/* Vertical Navigation Menu */}
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '2px', padding: '0 10px' }}>
-            {sidebarNavItems.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '11px 16px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    backgroundColor: isActive ? '#0f172a' : 'transparent',
-                    color: isActive ? '#ffffff' : '#94a3b8',
-                    fontWeight: isActive ? '600' : '400',
-                    fontSize: '0.88rem',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    width: '100%',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <span style={{ fontSize: '1rem' }}>{item.icon}</span>
-                  <span style={{ flex: 1 }}>{item.label}</span>
-                  {item.badge !== undefined && item.badge > 0 && (
-                    <span style={{
-                      backgroundColor: item.badgeColor || '#ef4444',
-                      color: '#ffffff',
-                      borderRadius: '10px',
-                      padding: '1px 7px',
-                      fontSize: '0.72rem',
-                      fontWeight: '600'
-                    }}>
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Sidebar Sign Out Footer */}
-        <div style={{ padding: '0 20px' }}>
-          <button
-            onClick={onLogout}
-            style={{
-              width: '100%',
-              padding: '10px',
-              borderRadius: '8px',
-              backgroundColor: 'rgba(239, 68, 68, 0.15)',
-              color: '#f87171',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              fontSize: '0.85rem',
-              fontWeight: '500',
-              cursor: 'pointer',
-              textAlign: 'center'
-            }}
-          >
-            Sign Out
-          </button>
-        </div>
       </div>
 
+      {/* ── Mobile Modal Drawer & Backdrop (Attached to body via createPortal) ── */}
+      {isMobile && isMobileNavOpen && createPortal(
+        <>
+          {/* Backdrop: Clicking, touching or scrolling anywhere on other side closes menu */}
+          <div 
+            onClick={() => setIsMobileNavOpen(false)} 
+            onTouchStart={() => setIsMobileNavOpen(false)}
+            onWheel={() => setIsMobileNavOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.65)',
+              backdropFilter: 'blur(4px)',
+              zIndex: 99998,
+              touchAction: 'none'
+            }}
+          />
+          <aside 
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              bottom: 0,
+              width: '280px',
+              maxWidth: '85vw',
+              height: '100vh',
+              backgroundColor: '#1e293b',
+              color: '#ffffff',
+              zIndex: 99999,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              padding: '24px 0',
+              boxShadow: '4px 0 30px rgba(0,0,0,0.85)',
+              overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch'
+            }}
+          >
+            <div>
+              {/* Close button */}
+              <button 
+                onClick={() => setIsMobileNavOpen(false)}
+                title="Close Menu"
+                style={{
+                  position: 'absolute',
+                  top: '16px',
+                  right: '16px',
+                  background: 'rgba(255,255,255,0.1)',
+                  border: 'none',
+                  borderRadius: '6px',
+                  color: '#ffffff',
+                  padding: '4px 8px',
+                  fontSize: '1rem',
+                  cursor: 'pointer'
+                }}
+              >
+                ✕
+              </button>
+
+              {/* User Profile Avatar Section */}
+              <div style={{ textAlign: 'center', padding: '10px 20px 24px' }}>
+                <div style={{
+                  width: '72px',
+                  height: '72px',
+                  borderRadius: '50%',
+                  backgroundColor: '#ec4899',
+                  margin: '0 auto 12px',
+                  border: '3px solid #ffffff',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.8rem',
+                  fontWeight: 'bold',
+                  color: '#ffffff'
+                }}>
+                  {staffUser?.name ? staffUser.name.charAt(0).toUpperCase() : 'S'}
+                </div>
+                <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: '700', color: '#ffffff' }}>
+                  {staffUser?.name || 'Staff Member'}
+                </h4>
+                <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
+                  {staffUser?.role || (isManager ? 'Station Manager' : 'Presenter')}
+                </p>
+              </div>
+
+              {/* Vertical Navigation Menu */}
+              <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '0 12px' }}>
+                {sidebarNavItems.map((item) => {
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setIsMobileNavOpen(false);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '12px 16px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        backgroundColor: isActive ? '#0f172a' : 'transparent',
+                        color: isActive ? '#ffffff' : '#94a3b8',
+                        fontWeight: isActive ? '600' : '400',
+                        fontSize: '0.9rem',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        width: '100%',
+                      }}
+                    >
+                      <span style={{ fontSize: '1rem' }}>{item.icon}</span>
+                      <span style={{ flex: 1 }}>{item.label}</span>
+                      {item.badge !== undefined && item.badge > 0 && (
+                        <span style={{
+                          backgroundColor: item.badgeColor || '#ef4444',
+                          color: '#ffffff',
+                          borderRadius: '10px',
+                          padding: '1px 7px',
+                          fontSize: '0.72rem',
+                          fontWeight: '600'
+                        }}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Sidebar Sign Out Footer */}
+            <div style={{ padding: '0 20px' }}>
+              <button
+                onClick={onLogout}
+                style={{
+                  width: '100%',
+                  padding: '10px',
+                  borderRadius: '8px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                  color: '#f87171',
+                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  fontSize: '0.85rem',
+                  fontWeight: '500',
+                  cursor: 'pointer',
+                  textAlign: 'center'
+                }}
+              >
+                Sign Out
+              </button>
+            </div>
+          </aside>
+        </>,
+        document.body
+      )}
+
+      <div className="staff-dashboard-root" style={{
+        minHeight: '100vh',
+        width: '100%',
+        backgroundColor: '#f8fafc',
+        display: 'flex',
+        fontFamily: 'Inter, sans-serif'
+      }}>
+
+        {/* ── 1. LEFT SIDEBAR PANEL (Desktop Only) ── */}
+        {!isMobile && (
+          <div 
+            className="staff-sidebar"
+            style={{
+              width: '260px',
+              backgroundColor: '#1e293b',
+              color: '#ffffff',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              padding: '24px 0',
+              position: 'sticky',
+              top: 0,
+              alignSelf: 'flex-start',
+              height: '100vh',
+              overflowY: 'auto',
+              flexShrink: 0,
+              boxShadow: '4px 0 16px rgba(0,0,0,0.06)'
+            }}
+          >
+            {/* Close / Sign Out icon at top right */}
+            <button 
+              onClick={onLogout}
+              title="Sign Out"
+              style={{
+                position: 'absolute',
+                top: '16px',
+                right: '16px',
+                background: 'none',
+                border: 'none',
+                color: '#94a3b8',
+                fontSize: '1rem',
+                cursor: 'pointer'
+              }}
+            >
+              ✕
+            </button>
+
+            <div>
+              {/* User Profile Avatar Section */}
+              <div style={{ textAlign: 'center', padding: '10px 20px 24px' }}>
+                <div style={{
+                  width: '88px',
+                  height: '88px',
+                  borderRadius: '50%',
+                  backgroundColor: '#ec4899',
+                  margin: '0 auto 12px',
+                  border: '3px solid #ffffff',
+                  overflow: 'hidden',
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.3)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  {staffUser?.avatar ? (
+                    <img 
+                      src={staffUser.avatar.startsWith('http') ? staffUser.avatar : `/${staffUser.avatar}`} 
+                      alt={staffUser.name} 
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.style.display = 'none';
+                        e.target.parentElement.innerHTML = `<span style="font-size:2.2rem;font-weight:700;color:#fff;">${staffUser?.name ? staffUser.name.charAt(0).toUpperCase() : 'S'}</span>`;
+                      }}
+                    />
+                  ) : (
+                    <span style={{ fontSize: '2.2rem', fontWeight: '700', color: '#ffffff' }}>
+                      {staffUser?.name ? staffUser.name.charAt(0).toUpperCase() : 'S'}
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginBottom: '2px' }}>
+                  <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '700', color: '#ffffff' }}>
+                    {staffUser?.name || 'Staff Member'}
+                  </h4>
+                  <span style={{
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
+                    backgroundColor: '#10b981',
+                    display: 'inline-block'
+                  }} />
+                </div>
+
+                <p style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8', fontWeight: '400' }}>
+                  {staffUser?.role || (isManager ? 'Station Manager & Lead Producer' : 'Presenter')}
+                </p>
+              </div>
+
+              {/* Vertical Navigation Menu */}
+              <nav style={{ display: 'flex', flexDirection: 'column', gap: '2px', padding: '0 10px' }}>
+                {sidebarNavItems.map((item) => {
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setIsMobileNavOpen(false);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '11px 16px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        backgroundColor: isActive ? '#0f172a' : 'transparent',
+                        color: isActive ? '#ffffff' : '#94a3b8',
+                        fontWeight: isActive ? '600' : '400',
+                        fontSize: '0.88rem',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        width: '100%',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <span style={{ fontSize: '1rem' }}>{item.icon}</span>
+                      <span style={{ flex: 1 }}>{item.label}</span>
+                      {item.badge !== undefined && item.badge > 0 && (
+                        <span style={{
+                          backgroundColor: item.badgeColor || '#ef4444',
+                          color: '#ffffff',
+                          borderRadius: '10px',
+                          padding: '1px 7px',
+                          fontSize: '0.72rem',
+                          fontWeight: '600'
+                        }}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Sidebar Sign Out Footer */}
+            <div style={{ padding: '0 20px' }}>
+              <button
+                onClick={onLogout}
+                style={{
+                  width: '100%',
+                  padding: '10px',
+                  borderRadius: '8px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                  color: '#f87171',
+                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  fontSize: '0.85rem',
+                  fontWeight: '500',
+                  cursor: 'pointer',
+                  textAlign: 'center'
+                }}
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        )}
+
       {/* ── 2. RIGHT MAIN CONTENT PANEL (Full Bleed Viewport Fit) ── */}
-      <div style={{ flex: 1, backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div className="staff-content-panel" style={{ flex: 1, backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
 
         {/* Top Header Bar */}
         <div style={{
@@ -767,6 +1034,7 @@ const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
       </div>
 
     </div>
+  </div>
   );
 };
 

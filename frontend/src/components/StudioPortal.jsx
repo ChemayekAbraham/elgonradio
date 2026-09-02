@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import RichArticleEditor from './RichArticleEditor';
 
 const StudioPortal = ({ 
@@ -8,7 +9,30 @@ const StudioPortal = ({
   onRefreshData 
 }) => {
   const [activeTab, setActiveTab] = useState('inbox');
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth <= 900 : false);
   const [statusMessage, setStatusMessage] = useState(null);
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 900;
+      setIsMobile(mobile);
+      if (!mobile) setIsMobileNavOpen(false);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile && isMobileNavOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isMobile, isMobileNavOpen]);
   const [submissions, setSubmissions] = useState([]);
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
   const [contactMessages, setContactMessages] = useState([]);
@@ -18,6 +42,9 @@ const StudioPortal = ({
   const [editingNewsId, setEditingNewsId] = useState(null);
   const [editingProgId, setEditingProgId] = useState(null);
   const [editingTeamId, setEditingTeamId] = useState(null);
+  const [isAddTeamModalOpen, setIsAddTeamModalOpen] = useState(false);
+  const [isAddNewsModalOpen, setIsAddNewsModalOpen] = useState(false);
+  const [isAddProgModalOpen, setIsAddProgModalOpen] = useState(false);
 
   // Form states
   // 1. News Form
@@ -183,6 +210,7 @@ const StudioPortal = ({
         if (data.success) {
           showToast(isEdit ? '✏️ News bulletin updated!' : '📰 News bulletin published successfully!');
           resetNewsForm();
+          setIsAddNewsModalOpen(false);
           if (onRefreshData) onRefreshData();
         } else {
           showToast(data.error || 'Failed to save news', true);
@@ -202,7 +230,6 @@ const StudioPortal = ({
       date: article.date || ''
     });
     setActiveTab('news');
-    window.scrollTo({ top: 180, behavior: 'smooth' });
   };
 
   const resetNewsForm = () => {
@@ -265,6 +292,7 @@ const StudioPortal = ({
         if (data.success) {
           showToast(isEdit ? `✏️ Show "${progForm.title}" updated!` : `📅 Show "${progForm.title}" added to schedule!`);
           resetProgForm();
+          setIsAddProgModalOpen(false);
           if (onRefreshData) onRefreshData();
         } else {
           showToast(data.error || 'Failed to save show', true);
@@ -284,7 +312,6 @@ const StudioPortal = ({
       image: show.image || ''
     });
     setActiveTab('schedule');
-    window.scrollTo({ top: 180, behavior: 'smooth' });
   };
 
   const resetProgForm = () => {
@@ -323,6 +350,7 @@ const StudioPortal = ({
         if (data.success) {
           showToast(isEdit ? `✏️ Presenter ${teamForm.name} updated!` : `🎙️ ${teamForm.name} added to presenter roster!`);
           resetTeamForm();
+          setIsAddTeamModalOpen(false);
           if (onRefreshData) onRefreshData();
         } else {
           showToast(data.error || 'Failed to save team member', true);
@@ -340,7 +368,6 @@ const StudioPortal = ({
       image: member.image || ''
     });
     setActiveTab('team');
-    window.scrollTo({ top: 180, behavior: 'smooth' });
   };
 
   const resetTeamForm = () => {
@@ -366,113 +393,330 @@ const StudioPortal = ({
 
   const pendingStaffCount = staffAccounts.filter(s => s.status === 'pending').length;
 
-  return (
-    <section className="fade-in-section" style={{ padding: 0, maxWidth: '100%', margin: 0, position: 'fixed', inset: 0, zIndex: 900, overflowY: 'auto', backgroundColor: '#f1f5f9' }}>
-      {/* ── Portal shell: sidebar + content ── */}
-      <div style={{ display: 'flex', minHeight: '100vh', gap: 0 }}>
+  const sidebarTabs = [
+    { id: 'inbox',        icon: '🎛️', label: 'Command Center',    count: pendingStaffCount + submissions.length + contactMessages.length },
+    { id: 'staff-verify', icon: '👥', label: 'Staff Verification', count: pendingStaffCount },
+    { id: 'news',         icon: '📰', label: 'News & Bulletins',   count: newsArticles ? newsArticles.length : 0 },
+    { id: 'schedule',     icon: '📅', label: 'Show Schedule' },
+    { id: 'team',         icon: '🎙️', label: 'Presenter Roster',  count: teamMembers ? teamMembers.length : 0 },
+    { id: 'submissions',  icon: '🎵', label: 'Music Submissions', count: submissions.length },
+    { id: 'contact',      icon: '💬', label: 'Contact Inquiries', count: contactMessages.length },
+    { id: 'settings',     icon: '⚙️', label: 'Station Settings' },
+  ];
 
-      {/* ──────────────────────────────────────────────
-           LEFT SIDEBAR NAVIGATION
-      ────────────────────────────────────────────── */}
-      <aside style={{
-        width: '250px',
-        flexShrink: 0,
+  return (
+    <section 
+      className="fade-in-section" 
+      style={{ 
+        padding: 0, 
+        maxWidth: '100vw', 
+        width: '100%', 
+        margin: 0, 
+        position: 'fixed', 
+        inset: 0, 
+        zIndex: 900, 
+        overflowY: isMobileNavOpen ? 'hidden' : 'auto', 
+        overflowX: 'hidden', 
+        backgroundColor: '#f1f5f9' 
+      }}
+    >
+      
+      {/* ── Mobile Top Header Bar (3 lines hamburger button) ── */}
+      <div className="studio-mobile-header" style={{
+        display: 'none',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '12px 16px',
         backgroundColor: '#0b1329',
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        borderRight: '1px solid rgba(255,255,255,0.06)',
+        borderBottom: '1px solid rgba(255,255,255,0.08)',
         position: 'sticky',
         top: 0,
-        alignSelf: 'flex-start',
+        zIndex: 950
       }}>
-        {/* Sidebar logo strip */}
-        <div style={{ padding: '22px 20px 18px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{
-            width: '38px', height: '38px', borderRadius: '10px',
+            width: '34px', height: '34px', borderRadius: '8px',
             background: 'linear-gradient(135deg, #e60000 0%, #990000 100%)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1.2rem', boxShadow: '0 4px 12px rgba(230,0,0,0.4)', flexShrink: 0
+            fontSize: '1.1rem', flexShrink: 0
           }}>
             📻
           </div>
           <div>
-            <span style={{ display: 'block', fontSize: '0.62rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1.4px' }}>STUDIO PORTAL</span>
-            <span style={{ fontSize: '0.95rem', fontWeight: '800', color: '#ffffff', letterSpacing: '-0.2px' }}>Elgon Radio Admin</span>
+            <span style={{ display: 'block', fontSize: '0.6rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px' }}>STUDIO PORTAL</span>
+            <span style={{ fontSize: '0.9rem', fontWeight: '800', color: '#ffffff' }}>Elgon Radio Admin</span>
           </div>
         </div>
 
-        {/* Nav items */}
-        <nav style={{ flex: 1, padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {[
-            { id: 'inbox',        icon: '🎛️', label: 'Command Center',    count: pendingStaffCount + submissions.length + contactMessages.length },
-            { id: 'staff-verify', icon: '👥', label: 'Staff Verification', count: pendingStaffCount },
-            { id: 'news',         icon: '📰', label: 'News & Bulletins',   count: newsArticles ? newsArticles.length : 0 },
-            { id: 'schedule',     icon: '📅', label: 'Show Schedule' },
-            { id: 'team',         icon: '🎙️', label: 'Presenter Roster',  count: teamMembers ? teamMembers.length : 0 },
-            { id: 'submissions',  icon: '🎵', label: 'Music Submissions', count: submissions.length },
-            { id: 'contact',      icon: '💬', label: 'Contact Inquiries', count: contactMessages.length },
-            { id: 'settings',     icon: '⚙️', label: 'Station Settings' },
-          ].map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '11px 14px',
-                  borderRadius: '12px',
-                  border: 'none',
-                  background: isActive ? 'linear-gradient(135deg, #e60000 0%, #b30000 100%)' : 'transparent',
-                  color: isActive ? '#ffffff' : '#94a3b8',
-                  fontWeight: isActive ? '700' : '500',
-                  fontSize: '0.875rem',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  width: '100%',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                  boxShadow: isActive ? '0 4px 16px rgba(230,0,0,0.38)' : 'none',
-                  position: 'relative',
-                }}
-                onMouseEnter={e => { if (!isActive) { e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.06)'; e.currentTarget.style.color = '#ffffff'; } }}
-                onMouseLeave={e => { if (!isActive) { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94a3b8'; } }}
-              >
-                {isActive && (
-                  <span style={{ position: 'absolute', left: '-2px', top: '25%', bottom: '25%', width: '4px', borderRadius: '0 4px 4px 0', backgroundColor: '#ffffff' }} />
-                )}
-                <span style={{ fontSize: '1.05rem', flexShrink: 0, opacity: isActive ? 1 : 0.85 }}>{tab.icon}</span>
-                <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tab.label}</span>
-                {tab.count !== undefined && tab.count > 0 && (
-                  <span style={{
-                    backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#e60000',
+        {/* 3-lines Hamburger Button */}
+        <button
+          onClick={() => setIsMobileNavOpen(!isMobileNavOpen)}
+          aria-label="Toggle navigation menu"
+          style={{
+            background: isMobileNavOpen ? '#e60000' : 'rgba(255,255,255,0.08)',
+            border: '1px solid rgba(255,255,255,0.15)',
+            borderRadius: '8px',
+            padding: '8px',
+            color: '#ffffff',
+            cursor: 'pointer',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: '4px',
+            width: '38px',
+            height: '38px',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          {isMobileNavOpen ? (
+            <span style={{ fontSize: '1.2rem', lineHeight: '1', fontWeight: 'bold' }}>✕</span>
+          ) : (
+            <>
+              <span style={{ display: 'block', width: '20px', height: '2px', backgroundColor: '#ffffff', borderRadius: '2px' }} />
+              <span style={{ display: 'block', width: '20px', height: '2px', backgroundColor: '#ffffff', borderRadius: '2px' }} />
+              <span style={{ display: 'block', width: '20px', height: '2px', backgroundColor: '#ffffff', borderRadius: '2px' }} />
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* ── Mobile Modal Drawer & Backdrop (Attached to body via createPortal) ── */}
+      {isMobile && isMobileNavOpen && createPortal(
+        <>
+          {/* Backdrop: Clicking, touching or scrolling anywhere on other side closes menu */}
+          <div 
+            onClick={() => setIsMobileNavOpen(false)} 
+            onTouchStart={() => setIsMobileNavOpen(false)}
+            onWheel={() => setIsMobileNavOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.65)',
+              backdropFilter: 'blur(4px)',
+              zIndex: 99998,
+              touchAction: 'none'
+            }}
+          />
+          <aside 
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              bottom: 0,
+              width: '280px',
+              maxWidth: '85vw',
+              height: '100vh',
+              backgroundColor: '#0b1329',
+              zIndex: 99999,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              boxShadow: '4px 0 30px rgba(0,0,0,0.85)',
+              overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch'
+            }}
+          >
+            <div>
+              {/* Header */}
+              <div style={{ padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{
+                    width: '36px', height: '36px', borderRadius: '10px',
+                    background: 'linear-gradient(135deg, #e60000 0%, #990000 100%)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: '1.1rem'
+                  }}>
+                    📻
+                  </div>
+                  <div>
+                    <span style={{ display: 'block', fontSize: '0.62rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>STUDIO PORTAL</span>
+                    <span style={{ fontSize: '0.95rem', fontWeight: '800', color: '#ffffff' }}>Elgon Radio Admin</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsMobileNavOpen(false)}
+                  style={{
+                    background: 'rgba(255,255,255,0.1)',
+                    border: 'none',
+                    borderRadius: '8px',
                     color: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '2px 8px',
-                    fontSize: '0.72rem',
-                    fontWeight: '800',
-                    flexShrink: 0
-                  }}>{tab.count}</span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+                    padding: '6px 10px',
+                    cursor: 'pointer',
+                    fontSize: '1rem',
+                    fontWeight: 'bold'
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
 
-        {/* Sidebar footer */}
-        <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', fontSize: '0.75rem', color: '#64748b' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', boxShadow: '0 0 8px #10b981' }} />
-            <span style={{ color: '#10b981', fontWeight: '700' }}>ON AIR — 95.4 FM</span>
+              {/* Navigation items */}
+              <nav style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {sidebarTabs.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        setIsMobileNavOpen(false);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '12px 14px',
+                        borderRadius: '12px',
+                        border: 'none',
+                        background: isActive ? 'linear-gradient(135deg, #e60000 0%, #b30000 100%)' : 'transparent',
+                        color: isActive ? '#ffffff' : '#94a3b8',
+                        fontWeight: isActive ? '700' : '500',
+                        fontSize: '0.9rem',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        width: '100%',
+                      }}
+                    >
+                      <span style={{ fontSize: '1.1rem' }}>{tab.icon}</span>
+                      <span style={{ flex: 1 }}>{tab.label}</span>
+                      {tab.count !== undefined && tab.count > 0 && (
+                        <span style={{
+                          backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#e60000',
+                          color: '#ffffff',
+                          borderRadius: '12px',
+                          padding: '2px 8px',
+                          fontSize: '0.72rem',
+                          fontWeight: '800',
+                        }}>{tab.count}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Mobile drawer footer */}
+            <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', fontSize: '0.75rem', color: '#64748b' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', boxShadow: '0 0 8px #10b981' }} />
+                <span style={{ color: '#10b981', fontWeight: '700' }}>ON AIR — 95.4 FM</span>
+              </div>
+              <p style={{ margin: '4px 0 0', fontSize: '0.7rem', color: '#475569' }}>Kapchorwa, Uganda</p>
+            </div>
+          </aside>
+        </>,
+        document.body
+      )}
+
+      {/* ── Portal shell: sidebar + content ── */}
+      <div className="studio-shell" style={{ display: 'flex', minHeight: '100vh', gap: 0 }}>
+
+      {/* ──────────────────────────────────────────────
+           LEFT SIDEBAR NAVIGATION (Desktop Only)
+      ────────────────────────────────────────────── */}
+      {!isMobile && (
+        <aside 
+          className="studio-sidebar"
+          style={{
+            width: '250px',
+            flexShrink: 0,
+            backgroundColor: '#0b1329',
+            minHeight: '100vh',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            borderRight: '1px solid rgba(255,255,255,0.06)',
+            position: 'sticky',
+            top: 0,
+            alignSelf: 'flex-start',
+            height: '100vh',
+            overflowY: 'auto'
+          }}
+        >
+          <div>
+            {/* Sidebar logo strip */}
+            <div style={{ padding: '22px 20px 18px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{
+                  width: '38px', height: '38px', borderRadius: '10px',
+                  background: 'linear-gradient(135deg, #e60000 0%, #990000 100%)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '1.2rem', boxShadow: '0 4px 12px rgba(230,0,0,0.4)', flexShrink: 0
+                }}>
+                  📻
+                </div>
+                <div>
+                  <span style={{ display: 'block', fontSize: '0.62rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1.4px' }}>STUDIO PORTAL</span>
+                  <span style={{ fontSize: '0.95rem', fontWeight: '800', color: '#ffffff', letterSpacing: '-0.2px' }}>Elgon Radio Admin</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Nav items */}
+            <nav style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {sidebarTabs.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: 'none',
+                      background: isActive ? 'linear-gradient(135deg, #e60000 0%, #b30000 100%)' : 'transparent',
+                      color: isActive ? '#ffffff' : '#94a3b8',
+                      fontWeight: isActive ? '700' : '500',
+                      fontSize: '0.875rem',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      width: '100%',
+                      transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                      boxShadow: isActive ? '0 4px 16px rgba(230,0,0,0.38)' : 'none',
+                      position: 'relative',
+                    }}
+                    onMouseEnter={e => { if (!isActive) { e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.06)'; e.currentTarget.style.color = '#ffffff'; } }}
+                    onMouseLeave={e => { if (!isActive) { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94a3b8'; } }}
+                  >
+                    {isActive && (
+                      <span style={{ position: 'absolute', left: '-2px', top: '25%', bottom: '25%', width: '4px', borderRadius: '0 4px 4px 0', backgroundColor: '#ffffff' }} />
+                    )}
+                    <span style={{ fontSize: '1.05rem', flexShrink: 0, opacity: isActive ? 1 : 0.85 }}>{tab.icon}</span>
+                    <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tab.label}</span>
+                    {tab.count !== undefined && tab.count > 0 && (
+                      <span style={{
+                        backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#e60000',
+                        color: '#ffffff',
+                        borderRadius: '12px',
+                        padding: '2px 8px',
+                        fontSize: '0.72rem',
+                        fontWeight: '800',
+                        flexShrink: 0
+                      }}>{tab.count}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-          <p style={{ margin: '4px 0 0', fontSize: '0.7rem', color: '#475569' }}>Kapchorwa, Uganda</p>
-        </div>
-      </aside>
+
+          {/* Sidebar footer */}
+          <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', fontSize: '0.75rem', color: '#64748b' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', boxShadow: '0 0 8px #10b981' }} />
+              <span style={{ color: '#10b981', fontWeight: '700' }}>ON AIR — 95.4 FM</span>
+            </div>
+            <p style={{ margin: '4px 0 0', fontSize: '0.7rem', color: '#475569' }}>Kapchorwa, Uganda</p>
+          </div>
+        </aside>
+      )}
 
       {/* ── RIGHT CONTENT PANEL ── */}
-      <div style={{ flex: 1, padding: '28px 32px 60px', minWidth: 0, backgroundColor: '#f8fafc' }}>
+      <div className="studio-content-panel" style={{ flex: 1, padding: isMobile ? '16px 12px 60px' : '28px 32px 60px', minWidth: 0, width: '100%', backgroundColor: '#f8fafc' }}>
 
       {/* Toast Alert Banner */}
       {statusMessage && (
@@ -521,13 +765,10 @@ const StudioPortal = ({
         ];
 
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0', width: '100%', maxWidth: '100%' }}>
 
             {/* ── Top header bar ──────────────────────────── */}
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              marginBottom: '28px', gap: '16px', flexWrap: 'wrap',
-            }}>
+            <div className="studio-header-wrap">
               <div>
                 <h2 style={{ margin: 0, fontSize: '1.65rem', fontWeight: '800', color: '#0f172a', letterSpacing: '-0.3px' }}>
                   {greeting}, Admin 👋
@@ -537,13 +778,14 @@ const StudioPortal = ({
                 </p>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 {/* Search */}
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <div className="studio-search-box" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                   <span style={{ position: 'absolute', left: '12px', color: '#94a3b8', fontSize: '0.9rem' }}>🔍</span>
                   <input
                     type="text"
                     placeholder="Type to search…"
+                    className="studio-search-input"
                     style={{
                       padding: '10px 16px 10px 36px',
                       borderRadius: '12px',
@@ -606,11 +848,12 @@ const StudioPortal = ({
             </div>
 
             {/* ── Metric stat cards ────────────────────────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '18px', marginBottom: '24px' }}>
+            <div className="studio-stats-grid">
               {statCards.map((card) => (
                 <div
                   key={card.label}
                   onClick={() => setActiveTab(card.link)}
+                  className="studio-stat-card"
                   style={{
                     backgroundColor: '#ffffff',
                     borderRadius: '16px',
@@ -640,7 +883,7 @@ const StudioPortal = ({
                     }}>{card.delta}</span>
                   </div>
                   <div>
-                    <div style={{ fontSize: '2.1rem', fontWeight: '900', color: '#0f172a', lineHeight: 1, letterSpacing: '-0.5px' }}>{card.value}</div>
+                    <div className="studio-stat-value" style={{ fontSize: '2.1rem', fontWeight: '900', color: '#0f172a', lineHeight: 1, letterSpacing: '-0.5px' }}>{card.value}</div>
                     <div style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: '600', marginTop: '6px' }}>{card.label}</div>
                   </div>
                 </div>
@@ -648,7 +891,7 @@ const StudioPortal = ({
             </div>
 
             {/* ── Main two-column area ─────────────────────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', marginBottom: '24px' }}>
+            <div className="studio-twocol-grid">
 
               {/* LEFT — Pending Activity Feed */}
               <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 16px rgba(15,23,42,0.04)', border: '1px solid #f1f5f9' }}>
@@ -780,14 +1023,14 @@ const StudioPortal = ({
             </div>
 
             {/* ── Bottom two-column area ───────────────────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+            <div className="studio-equal-twocol">
 
               {/* Station Quick Stats */}
               <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 16px rgba(15,23,42,0.04)', border: '1px solid #f1f5f9' }}>
                 <h3 style={{ margin: '0 0 18px', fontSize: '1.05rem', fontWeight: '800', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span>🏢</span> Station Overview
                 </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '14px' }}>
                   {[
                     { label: 'Frequency', value: '95.4 FM', icon: '📡' },
                     { label: 'Stream Status', value: '● Live Stream', icon: '🎙️', green: true },
@@ -965,153 +1208,102 @@ const StudioPortal = ({
 
       {/* 2. NEWS BULLETINS TAB */}
       {activeTab === 'news' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '32px' }}>
-          {/* News Add / Edit Form */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+          {/* Top Header Bar with 'Add News' Button */}
           <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
             backgroundColor: '#ffffff',
-            borderRadius: 'var(--radius-md)',
-            padding: '28px',
-            boxShadow: 'var(--shadow-md)',
-            borderTop: `4px solid ${editingNewsId ? 'var(--accent-gold)' : 'var(--color-red)'}`
+            padding: '20px 24px',
+            borderRadius: '16px',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
+            border: '1px solid #f1f5f9'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-dark)', margin: 0 }}>
-                {editingNewsId ? '✏️ Edit News Bulletin' : '🚀 Publish New News Bulletin'}
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: '800', color: '#0f172a' }}>
+                News & Station Bulletins ({newsArticles ? newsArticles.length : 0})
               </h2>
-              {editingNewsId && (
-                <button 
-                  type="button" 
-                  onClick={resetNewsForm}
-                  style={{
-                    backgroundColor: '#f1f5f9',
-                    border: '1px solid #cbd5e1',
-                    padding: '4px 12px',
-                    borderRadius: '12px',
-                    fontSize: '0.8rem',
-                    fontWeight: '700',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cancel Edit
-                </button>
-              )}
+              <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#64748b' }}>
+                Manage published news stories, breaking updates, and media bulletins
+              </p>
             </div>
 
-            <form onSubmit={handleNewsSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Headline / Title *</label>
-                <input 
-                  type="text"
-                  placeholder="e.g., Elgon Region Coffee Farmers Benefit from New Skilling Initiative"
-                  value={newsForm.title}
-                  onChange={(e) => setNewsForm({ ...newsForm, title: e.target.value })}
-                  style={inputStyle}
-                  required
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Short Summary *</label>
-                <textarea 
-                  rows="3"
-                  placeholder="Brief summary to highlight on main page..."
-                  value={newsForm.summary}
-                  onChange={(e) => setNewsForm({ ...newsForm, summary: e.target.value })}
-                  style={inputStyle}
-                  required
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Full Article Details</label>
-                <RichArticleEditor 
-                  value={newsForm.details}
-                  onChange={(content) => setNewsForm({ ...newsForm, details: content })}
-                  height={380}
-                  placeholder="Detailed news article body text..."
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-                <div>
-                  <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Author (Story By)</label>
-                  <input 
-                    type="text"
-                    placeholder="e.g., Elgon News Desk or Biyonjo Michael"
-                    value={newsForm.author || ''}
-                    onChange={(e) => setNewsForm({ ...newsForm, author: e.target.value })}
-                    style={inputStyle}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Image Asset URL</label>
-                  <input 
-                    type="text"
-                    placeholder="news-expanded-broadcasting.jpg"
-                    value={newsForm.image}
-                    onChange={(e) => setNewsForm({ ...newsForm, image: e.target.value })}
-                    style={inputStyle}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Publishing Date</label>
-                  <input 
-                    type="text"
-                    placeholder="e.g., Feb 18, 2026"
-                    value={newsForm.date}
-                    onChange={(e) => setNewsForm({ ...newsForm, date: e.target.value })}
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-
-              <button 
-                type="submit" 
-                style={{
-                  ...submitBtnStyle,
-                  backgroundColor: editingNewsId ? 'var(--accent-gold)' : 'var(--color-red)'
-                }}
-              >
-                {editingNewsId ? '💾 Save Bulletin Updates' : '🚀 Publish Bulletin'}
-              </button>
-            </form>
+            <button
+              onClick={() => {
+                resetNewsForm();
+                setIsAddNewsModalOpen(true);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: 'var(--color-red)',
+                color: '#ffffff',
+                border: 'none',
+                padding: '12px 22px',
+                borderRadius: '12px',
+                fontWeight: '800',
+                fontSize: '0.92rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(230,0,0,0.3)',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <span>➕</span> Add News
+            </button>
           </div>
 
-          {/* Active News List */}
-          <div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '800', marginBottom: '16px' }}>
-              Published Bulletins ({newsArticles ? newsArticles.length : 0})
-            </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '560px', overflowY: 'auto', paddingRight: '6px' }}>
-              {newsArticles && newsArticles.map((article) => (
+          {/* Active News List (Full width) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {(!newsArticles || newsArticles.length === 0) ? (
+              <div style={{ backgroundColor: '#ffffff', padding: '40px', textAlign: 'center', borderRadius: '16px', border: '1px dashed #cbd5e1' }}>
+                <span style={{ fontSize: '2rem', display: 'block', marginBottom: '8px' }}>📰</span>
+                <p style={{ color: '#64748b', fontWeight: '600', margin: 0 }}>No news bulletins published yet.</p>
+              </div>
+            ) : (
+              newsArticles.map((article) => (
                 <div key={article.id} style={{
                   backgroundColor: '#ffffff',
-                  padding: '16px',
-                  borderRadius: 'var(--radius-sm)',
-                  boxShadow: 'var(--shadow-sm)',
+                  padding: '20px',
+                  borderRadius: '16px',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
                   display: 'flex',
                   justifyContent: 'space-between',
-                  alignItems: 'flex-start',
-                  gap: '12px',
-                  borderLeft: `4px solid ${editingNewsId === article.id ? 'var(--accent-gold)' : 'var(--color-dark-surface)'}`
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '16px',
+                  border: editingNewsId === article.id ? '2px solid var(--accent-gold)' : '1px solid #f1f5f9'
                 }}>
-                  <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--color-red)' }}>{article.date || 'Today'}</span>
-                    <h4 style={{ margin: '4px 0', fontSize: '1.05rem', fontWeight: '700' }}>{article.title}</h4>
-                    <p style={{ fontSize: '0.85rem', color: 'var(--color-gray)', margin: 0 }}>{article.summary}</p>
+                  <div style={{ flex: 1, minWidth: '240px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--color-red)', textTransform: 'uppercase' }}>
+                        {article.date || 'Today'}
+                      </span>
+                      {article.author && (
+                        <span style={{ fontSize: '0.75rem', color: '#64748b', backgroundColor: '#f1f5f9', padding: '2px 8px', borderRadius: '6px' }}>
+                          By {article.author}
+                        </span>
+                      )}
+                    </div>
+                    <h4 style={{ margin: '0 0 6px 0', fontSize: '1.1rem', fontWeight: '800', color: '#0f172a' }}>{article.title}</h4>
+                    <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0, lineHeight: '1.5' }}>{article.summary}</p>
                   </div>
-                  <div style={{ display: 'flex', gap: '6px' }}>
+
+                  <div style={{ display: 'flex', gap: '8px' }}>
                     <button 
                       onClick={() => startEditNews(article)}
                       style={{
                         backgroundColor: '#fef3c7',
                         color: '#92400e',
                         border: 'none',
-                        padding: '6px 12px',
-                        borderRadius: '6px',
+                        padding: '8px 14px',
+                        borderRadius: '8px',
                         fontWeight: '700',
                         cursor: 'pointer',
-                        fontSize: '0.8rem'
+                        fontSize: '0.82rem'
                       }}
                     >
                       ✏️ Edit
@@ -1122,19 +1314,19 @@ const StudioPortal = ({
                         backgroundColor: '#fee2e2',
                         color: '#dc2626',
                         border: 'none',
-                        padding: '6px 12px',
-                        borderRadius: '6px',
+                        padding: '8px 14px',
+                        borderRadius: '8px',
                         fontWeight: '700',
                         cursor: 'pointer',
-                        fontSize: '0.8rem'
+                        fontSize: '0.82rem'
                       }}
                     >
                       Delete
                     </button>
                   </div>
                 </div>
-              ))}
-            </div>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -1142,142 +1334,120 @@ const StudioPortal = ({
 
       {/* 4. SHOW SCHEDULE TAB */}
       {activeTab === 'schedule' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '32px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+          {/* Top Header Bar with 'Add Show' Button */}
           <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
             backgroundColor: '#ffffff',
-            borderRadius: 'var(--radius-md)',
-            padding: '28px',
-            boxShadow: 'var(--shadow-md)',
-            borderTop: `4px solid ${editingProgId ? 'var(--accent-gold)' : 'var(--color-red)'}`
+            padding: '20px 24px',
+            borderRadius: '16px',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
+            border: '1px solid #f1f5f9'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-dark)', margin: 0 }}>
-                {editingProgId ? '✏️ Edit Programme Show' : 'Add / Update Station Show'}
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: '800', color: '#0f172a' }}>
+                Current Station Programmes ({programmesData?.dailyShows ? programmesData.dailyShows.length : 0})
               </h2>
-              {editingProgId && (
-                <button 
-                  type="button" 
-                  onClick={resetProgForm}
-                  style={{
-                    backgroundColor: '#f1f5f9',
-                    border: '1px solid #cbd5e1',
-                    padding: '4px 12px',
-                    borderRadius: '12px',
-                    fontSize: '0.8rem',
-                    fontWeight: '700',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cancel Edit
-                </button>
-              )}
+              <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#64748b' }}>
+                Manage daily flagship line-up, air time slots, and show presenters
+              </p>
             </div>
 
-            <form onSubmit={handleProgSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Show Title *</label>
-                <input 
-                  type="text"
-                  placeholder="e.g., The Elgon Breakfast Show"
-                  value={progForm.title}
-                  onChange={(e) => setProgForm({ ...progForm, title: e.target.value })}
-                  style={inputStyle}
-                  required
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div>
-                  <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Presenter / Host</label>
-                  <input 
-                    type="text"
-                    placeholder="e.g., DJ Erico & Isaac"
-                    value={progForm.host}
-                    onChange={(e) => setProgForm({ ...progForm, host: e.target.value })}
-                    style={inputStyle}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Air Time Slot *</label>
-                  <input 
-                    type="text"
-                    placeholder="6:00 AM - 10:00 AM"
-                    value={progForm.time}
-                    onChange={(e) => setProgForm({ ...progForm, time: e.target.value })}
-                    style={inputStyle}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Category</label>
-                <select 
-                  value={progForm.category}
-                  onChange={(e) => setProgForm({ ...progForm, category: e.target.value })}
-                  style={inputStyle}
-                >
-                  <option value="daily">Daily Flagship Show</option>
-                  <option value="news">News Bulletin Time</option>
-                  <option value="special">Special Broadcast / Cultural</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Show Description</label>
-                <textarea 
-                  rows="3"
-                  placeholder="Catch the latest music, regional updates, and morning banter..."
-                  value={progForm.summary}
-                  onChange={(e) => setProgForm({ ...progForm, summary: e.target.value })}
-                  style={inputStyle}
-                />
-              </div>
-
-              <button 
-                type="submit" 
-                style={{
-                  ...submitBtnStyle,
-                  backgroundColor: editingProgId ? 'var(--accent-gold)' : 'var(--color-red)'
-                }}
-              >
-                {editingProgId ? '💾 Save Show Updates' : '📅 Save Show to Schedule'}
-              </button>
-            </form>
+            <button
+              onClick={() => {
+                resetProgForm();
+                setIsAddProgModalOpen(true);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: 'var(--color-red)',
+                color: '#ffffff',
+                border: 'none',
+                padding: '12px 22px',
+                borderRadius: '12px',
+                fontWeight: '800',
+                fontSize: '0.92rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(230,0,0,0.3)',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <span>➕</span> Add Show
+            </button>
           </div>
 
-          <div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '800', marginBottom: '16px' }}>Current Station Programmes</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '560px', overflowY: 'auto' }}>
-              {programmesData && programmesData.dailyShows && programmesData.dailyShows.map((show) => (
+          {/* Programmes List (Full width) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {(!programmesData?.dailyShows || programmesData.dailyShows.length === 0) ? (
+              <div style={{ backgroundColor: '#ffffff', padding: '40px', textAlign: 'center', borderRadius: '16px', border: '1px dashed #cbd5e1' }}>
+                <span style={{ fontSize: '2rem', display: 'block', marginBottom: '8px' }}>📻</span>
+                <p style={{ color: '#64748b', fontWeight: '600', margin: 0 }}>No programmes registered in schedule yet.</p>
+              </div>
+            ) : (
+              programmesData.dailyShows.map((show) => (
                 <div key={show.id} style={{
                   backgroundColor: '#ffffff',
-                  padding: '14px 18px',
-                  borderRadius: 'var(--radius-sm)',
-                  boxShadow: 'var(--shadow-sm)',
-                  borderLeft: `4px solid ${editingProgId === show.id ? 'var(--accent-gold)' : 'var(--color-red)'}`,
+                  padding: '18px 22px',
+                  borderRadius: '16px',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                  border: editingProgId === show.id ? '2px solid var(--accent-gold)' : '1px solid #f1f5f9',
                   display: 'flex',
                   justifyContent: 'space-between',
-                  alignItems: 'center'
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '16px'
                 }}>
-                  <div>
-                    <h4 style={{ margin: 0, fontWeight: '800', fontSize: '1rem' }}>{show.title}</h4>
-                    <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--color-gray)' }}>
-                      Host: <strong>{show.host}</strong> | <span style={{ color: 'var(--color-red)', fontWeight: '700' }}>{show.time}</span>
+                  <div style={{ flex: 1, minWidth: '240px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                      <span style={{
+                        backgroundColor: '#fee2e2',
+                        color: 'var(--color-red)',
+                        padding: '3px 10px',
+                        borderRadius: '8px',
+                        fontSize: '0.78rem',
+                        fontWeight: '800'
+                      }}>
+                        ⏰ {show.time}
+                      </span>
+                      {show.category && (
+                        <span style={{
+                          backgroundColor: '#f1f5f9',
+                          color: '#64748b',
+                          padding: '3px 8px',
+                          borderRadius: '8px',
+                          fontSize: '0.75rem',
+                          fontWeight: '700',
+                          textTransform: 'uppercase'
+                        }}>
+                          {show.category}
+                        </span>
+                      )}
+                    </div>
+                    <h4 style={{ margin: '0 0 4px 0', fontSize: '1.1rem', fontWeight: '800', color: '#0f172a' }}>{show.title}</h4>
+                    <p style={{ margin: 0, fontSize: '0.86rem', color: '#64748b' }}>
+                      Host / Presenter: <strong style={{ color: '#334155' }}>{show.host || 'Station Host'}</strong>
+                      {show.summary ? ` — ${show.summary}` : ''}
                     </p>
                   </div>
-                  <div style={{ display: 'flex', gap: '6px' }}>
+
+                  <div style={{ display: 'flex', gap: '8px' }}>
                     <button 
                       onClick={() => startEditProg(show)}
                       style={{
                         backgroundColor: '#fef3c7',
                         color: '#92400e',
                         border: 'none',
-                        padding: '6px 12px',
-                        borderRadius: '6px',
+                        padding: '8px 14px',
+                        borderRadius: '8px',
                         fontWeight: '700',
                         cursor: 'pointer',
-                        fontSize: '0.8rem'
+                        fontSize: '0.82rem'
                       }}
                     >
                       ✏️ Edit
@@ -1299,392 +1469,124 @@ const StudioPortal = ({
                     </button>
                   </div>
                 </div>
-              ))}
-            </div>
+              )))
+            }
           </div>
         </div>
       )}
 
       {/* 5. PRESENTER ROSTER TAB */}
       {activeTab === 'team' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '32px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+          {/* Top Header Bar with 'Add Presenter' Button */}
           <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
             backgroundColor: '#ffffff',
-            borderRadius: 'var(--radius-md)',
-            padding: '28px',
-            boxShadow: 'var(--shadow-md)',
-            borderTop: `4px solid ${editingTeamId ? 'var(--accent-gold)' : 'var(--color-dark-surface)'}`
+            padding: '20px 24px',
+            borderRadius: '16px',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
+            border: '1px solid #f1f5f9'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-dark)', margin: 0 }}>
-                {editingTeamId ? '✏️ Edit Presenter Profile' : 'Add Presenter / Team Member'}
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: '800', color: '#0f172a' }}>
+                Station Staff Roster ({teamMembers ? teamMembers.length : 0})
               </h2>
-              {editingTeamId && (
-                <button 
-                  type="button" 
-                  onClick={resetTeamForm}
-                  style={{
-                    backgroundColor: '#f1f5f9',
-                    border: '1px solid #cbd5e1',
-                    padding: '4px 12px',
-                    borderRadius: '12px',
-                    fontSize: '0.8rem',
-                    fontWeight: '700',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cancel Edit
-                </button>
-              )}
+              <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#64748b' }}>
+                Manage on-air talent, show hosts, and news anchors
+              </p>
             </div>
 
-            <form onSubmit={handleTeamSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Full Name *</label>
-                <input 
-                  type="text"
-                  placeholder="e.g., DJ Shirley Beats"
-                  value={teamForm.name}
-                  onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })}
-                  style={inputStyle}
-                  required
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Role / Designation *</label>
-                <input 
-                  type="text"
-                  placeholder="e.g., Station Manager & Lead Producer"
-                  value={teamForm.role}
-                  onChange={(e) => setTeamForm({ ...teamForm, role: e.target.value })}
-                  style={inputStyle}
-                  required
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Profile Bio</label>
-                <textarea 
-                  rows="3"
-                  placeholder="Short bio for the website roster..."
-                  value={teamForm.bio}
-                  onChange={(e) => setTeamForm({ ...teamForm, bio: e.target.value })}
-                  style={inputStyle}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '0.9rem' }}>Profile Photo</label>
-
-                {/* Preview of current/selected photo */}
-                {teamForm.image && (
-                  <div style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <img
-                      src={teamForm.image.startsWith('http') ? teamForm.image : `/${teamForm.image}`}
-                      alt="Preview"
-                      style={{
-                        width: '80px', height: '80px', borderRadius: '50%',
-                        objectFit: 'cover', border: '3px solid var(--color-red)',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-                      }}
-                      onError={e => { e.target.style.display = 'none'; }}
-                    />
-                    <div>
-                      <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b', fontWeight: '600' }}>Current photo</p>
-                      <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#94a3b8' }}>{teamForm.image}</p>
-                    </div>
-                  </div>
-                )}
-
-                {/* File browse button */}
-                <label htmlFor="photo-upload" style={{
-                  display: 'flex', alignItems: 'center', gap: '10px',
-                  padding: '12px 18px',
-                  border: '2px dashed #cbd5e1',
-                  borderRadius: '10px',
-                  cursor: 'pointer',
-                  backgroundColor: '#f8fafc',
-                  transition: 'all 0.2s',
-                  fontSize: '0.9rem',
-                  fontWeight: '600',
-                  color: '#475569',
-                }}>
-                  <span style={{ fontSize: '1.4rem' }}>📷</span>
-                  <span>Browse &amp; Upload Photo</span>
-                  <span style={{ marginLeft: 'auto', fontSize: '0.75rem', color: '#94a3b8' }}>JPG, PNG, WEBP · max 10MB</span>
-                </label>
-                <input
-                  id="photo-upload"
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                      const src = ev.target.result;
-                      const img = new Image();
-                      img.onload = () => {
-                        cropImgRef.current = img;
-                        const scale = Math.max(CROP_SIZE / img.naturalWidth, CROP_SIZE / img.naturalHeight);
-                        setCropScale(scale);
-                        setCropOffset({ x: 0, y: 0 });
-                        setCropModal({ src });
-                      };
-                      img.src = src;
-                    };
-                    reader.readAsDataURL(file);
-                    e.target.value = '';
-                  }}
-                />
-              </div>
-
-              {/* ── Crop Editor Modal ──────────────────────────────── */}
-              {cropModal && (
-                <div style={{
-                  position: 'fixed', inset: 0, zIndex: 9999,
-                  backgroundColor: 'rgba(0,0,0,0.85)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  flexDirection: 'column', gap: '20px',
-                  padding: '20px',
-                }}>
-                  {/* Header */}
-                  <div style={{ color: '#fff', textAlign: 'center' }}>
-                    <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '800' }}>✂️ Crop & Position Photo</h3>
-                    <p style={{ margin: '6px 0 0', color: '#94a3b8', fontSize: '0.9rem' }}>
-                      Drag to reposition · Scroll to zoom · Preview shows how it will appear
-                    </p>
-                  </div>
-
-                  {/* Canvas crop area */}
-                  <div style={{ position: 'relative', userSelect: 'none' }}>
-                    <canvas
-                      ref={cropCanvasRef}
-                      width={CROP_SIZE}
-                      height={CROP_SIZE}
-                      style={{
-                        borderRadius: '50%',
-                        border: '4px solid var(--color-red)',
-                        boxShadow: '0 0 0 4px rgba(230,0,0,0.3), 0 20px 60px rgba(0,0,0,0.6)',
-                        cursor: 'grab',
-                        display: 'block',
-                        touchAction: 'none',
-                      }}
-                      onMouseDown={(e) => {
-                        isDragging.current = true;
-                        lastMouse.current = { x: e.clientX, y: e.clientY };
-                      }}
-                      onMouseMove={(e) => {
-                        if (!isDragging.current) return;
-                        const dx = e.clientX - lastMouse.current.x;
-                        const dy = e.clientY - lastMouse.current.y;
-                        lastMouse.current = { x: e.clientX, y: e.clientY };
-                        setCropOffset(o => ({ x: o.x + dx, y: o.y + dy }));
-                      }}
-                      onMouseUp={() => { isDragging.current = false; }}
-                      onMouseLeave={() => { isDragging.current = false; }}
-                      onTouchStart={(e) => {
-                        isDragging.current = true;
-                        const t = e.touches[0];
-                        lastMouse.current = { x: t.clientX, y: t.clientY };
-                      }}
-                      onTouchMove={(e) => {
-                        if (!isDragging.current) return;
-                        const t = e.touches[0];
-                        const dx = t.clientX - lastMouse.current.x;
-                        const dy = t.clientY - lastMouse.current.y;
-                        lastMouse.current = { x: t.clientX, y: t.clientY };
-                        setCropOffset(o => ({ x: o.x + dx, y: o.y + dy }));
-                        e.preventDefault();
-                      }}
-                      onTouchEnd={() => { isDragging.current = false; }}
-                      onWheel={(e) => {
-                        e.preventDefault();
-                        const delta = e.deltaY > 0 ? -0.05 : 0.05;
-                        setCropScale(s => Math.min(Math.max(s + delta * s, 0.2), 8));
-                      }}
-                    />
-                    {/* Corner hint arrows */}
-                    <div style={{
-                      position: 'absolute', bottom: '-32px', left: '50%', transform: 'translateX(-50%)',
-                      color: '#64748b', fontSize: '0.75rem', whiteSpace: 'nowrap',
-                    }}>
-                      ← Drag · Scroll to zoom →
-                    </div>
-                  </div>
-
-                  {/* Zoom slider */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff' }}>
-                    <span style={{ fontSize: '0.85rem' }}>🔍 Zoom</span>
-                    <input
-                      type="range" min="10" max="500" step="1"
-                      value={Math.round(cropScale * 100)}
-                      onChange={(e) => setCropScale(Number(e.target.value) / 100)}
-                      style={{ width: '200px', accentColor: 'var(--color-red)' }}
-                    />
-                    <span style={{ fontSize: '0.85rem', minWidth: '45px' }}>{Math.round(cropScale * 100)}%</span>
-                  </div>
-
-                  {/* Reset + Action buttons */}
-                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                    <button
-                      onClick={() => {
-                        if (!cropImgRef.current) return;
-                        const img = cropImgRef.current;
-                        setCropScale(Math.max(CROP_SIZE / img.naturalWidth, CROP_SIZE / img.naturalHeight));
-                        setCropOffset({ x: 0, y: 0 });
-                      }}
-                      style={{
-                        padding: '12px 24px', borderRadius: '10px', border: '2px solid #475569',
-                        backgroundColor: 'transparent', color: '#fff', fontWeight: '700',
-                        cursor: 'pointer', fontSize: '0.95rem',
-                      }}
-                    >↺ Reset</button>
-
-                    <button
-                      onClick={() => { setCropModal(null); }}
-                      style={{
-                        padding: '12px 24px', borderRadius: '10px', border: '2px solid #ef4444',
-                        backgroundColor: 'transparent', color: '#ef4444', fontWeight: '700',
-                        cursor: 'pointer', fontSize: '0.95rem',
-                      }}
-                    >✕ Cancel</button>
-
-                    <button
-                      disabled={cropUploading}
-                      onClick={async () => {
-                        if (!cropImgRef.current) return;
-                        setCropUploading(true);
-                        try {
-                          const OUT = 400;
-                          const offscreen = document.createElement('canvas');
-                          offscreen.width = OUT;
-                          offscreen.height = OUT;
-                          const ctx = offscreen.getContext('2d');
-                          const img = cropImgRef.current;
-                          const ratio = OUT / CROP_SIZE;
-                          const s = cropScale * ratio;
-                          const w = img.naturalWidth * s;
-                          const h = img.naturalHeight * s;
-                          const x = (OUT - img.naturalWidth * cropScale * ratio) / 2 + cropOffset.x * ratio;
-                          const y = (OUT - img.naturalHeight * cropScale * ratio) / 2 + cropOffset.y * ratio;
-
-                          // Fill white background first so JPEG has no black corners
-                          ctx.fillStyle = '#ffffff';
-                          ctx.fillRect(0, 0, OUT, OUT);
-
-                          // Circular clip then draw image
-                          ctx.save();
-                          ctx.beginPath();
-                          ctx.arc(OUT / 2, OUT / 2, OUT / 2, 0, Math.PI * 2);
-                          ctx.clip();
-                          ctx.drawImage(img, x, y, w, h);
-                          ctx.restore();
-
-                          // Convert to blob & upload
-                          offscreen.toBlob(async (blob) => {
-                            const fd = new FormData();
-                            fd.append('photo', blob, `presenter-cropped-${Date.now()}.jpg`);
-                            const res = await fetch('/api/upload/photo', { method: 'POST', body: fd });
-                            const data = await res.json();
-                            if (data.success) {
-                              setTeamForm(f => ({ ...f, image: data.filename }));
-                              showToast('✅ Photo saved!');
-                              setCropModal(null);
-                            } else {
-                              showToast('Upload failed: ' + (data.error || 'Unknown'), true);
-                            }
-                            setCropUploading(false);
-                          }, 'image/jpeg', 0.93);
-                        } catch {
-                          showToast('Upload failed', true);
-                          setCropUploading(false);
-                        }
-                      }}
-                      style={{
-                        padding: '12px 30px', borderRadius: '10px', border: 'none',
-                        backgroundColor: '#22c55e', color: '#fff', fontWeight: '800',
-                        cursor: cropUploading ? 'not-allowed' : 'pointer',
-                        fontSize: '0.95rem', opacity: cropUploading ? 0.7 : 1,
-                        boxShadow: '0 4px 14px rgba(34,197,94,0.4)',
-                      }}
-                    >
-                      {cropUploading ? '⏳ Saving…' : '✅ Save Photo'}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-
-              <button 
-                type="submit" 
-                style={{
-                  ...submitBtnStyle,
-                  backgroundColor: editingTeamId ? 'var(--accent-gold)' : 'var(--color-red)'
-                }}
-              >
-                {editingTeamId ? '💾 Save Presenter Updates' : '🎙️ Add Presenter Profile'}
-              </button>
-            </form>
+            <button
+              onClick={() => {
+                resetTeamForm();
+                setIsAddTeamModalOpen(true);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: 'var(--color-red)',
+                color: '#ffffff',
+                border: 'none',
+                padding: '12px 22px',
+                borderRadius: '12px',
+                fontWeight: '800',
+                fontSize: '0.92rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(230,0,0,0.3)',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <span>➕</span> Add Presenter
+            </button>
           </div>
 
-          <div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '800', marginBottom: '16px' }}>Station Staff Roster ({teamMembers ? teamMembers.length : 0})</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
-              {teamMembers && teamMembers.map((member) => (
-                <div key={member.id} style={{
-                  backgroundColor: '#ffffff',
-                  padding: '16px',
-                  borderRadius: 'var(--radius-sm)',
-                  boxShadow: 'var(--shadow-sm)',
-                  textAlign: 'center',
-                  border: editingTeamId === member.id ? '2px solid var(--accent-gold)' : 'none'
-                }}>
+          {/* Cards Grid (Full width) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+            {teamMembers && teamMembers.map((member) => (
+              <div key={member.id} style={{
+                backgroundColor: '#ffffff',
+                padding: '20px 16px',
+                borderRadius: '16px',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                textAlign: 'center',
+                border: editingTeamId === member.id ? '2px solid var(--accent-gold)' : '1px solid #f1f5f9',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                transition: 'transform 0.15s ease'
+              }}>
+                <div>
                   <img 
                     src={member.image ? (member.image.startsWith('http') ? member.image : `/${member.image}`) : '/1739961603277.jpg'} 
                     alt={member.name}
-                    style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', marginBottom: '8px', border: '2px solid var(--color-red)' }}
+                    style={{ width: '76px', height: '76px', borderRadius: '50%', objectFit: 'cover', marginBottom: '10px', border: '3px solid var(--color-red)', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }}
                   />
-                  <h4 style={{ margin: '4px 0', fontSize: '1rem', fontWeight: '800' }}>{member.name}</h4>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--color-red)', fontWeight: '700', display: 'block', marginBottom: '10px' }}>{member.role}</span>
-                  
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: '6px' }}>
-                    <button 
-                      onClick={() => startEditTeam(member)}
-                      style={{
-                        backgroundColor: '#fef3c7',
-                        color: '#92400e',
-                        border: 'none',
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        fontSize: '0.75rem'
-                      }}
-                    >
-                      ✏️ Edit
-                    </button>
-                    <button 
-                      onClick={() => handleTeamDelete(member.id)}
-                      style={{
-                        backgroundColor: '#fee2e2',
-                        color: '#dc2626',
-                        border: 'none',
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        fontSize: '0.75rem'
-                      }}
-                    >
-                      Delete
-                    </button>
-                  </div>
+                  <h4 style={{ margin: '4px 0', fontSize: '1.05rem', fontWeight: '800', color: '#0f172a' }}>{member.name}</h4>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--color-red)', fontWeight: '700', display: 'block', marginBottom: '14px' }}>{member.role}</span>
                 </div>
-              ))}
-            </div>
+                
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', width: '100%' }}>
+                  <button 
+                    onClick={() => startEditTeam(member)}
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#fef3c7',
+                      color: '#92400e',
+                      border: 'none',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      fontSize: '0.8rem'
+                    }}
+                  >
+                    ✏️ Edit
+                  </button>
+                  <button 
+                    onClick={() => handleTeamDelete(member.id)}
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#fee2e2',
+                      color: '#dc2626',
+                      border: 'none',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      fontSize: '0.8rem'
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -1900,6 +1802,386 @@ const StudioPortal = ({
 
       </div>{/* end right content panel */}
       </div>{/* end flex shell */}
+      {/* ── 🌟 BRING-FORWARD EDIT / ADD MODAL (Pops up directly in front of user) ── */}
+      {(editingTeamId || isAddTeamModalOpen || editingProgId || isAddProgModalOpen || editingNewsId || isAddNewsModalOpen) && createPortal(
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          backgroundColor: 'rgba(11, 19, 41, 0.75)',
+          backdropFilter: 'blur(6px)',
+          zIndex: 999999,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '16px',
+          overflowY: 'auto'
+        }}>
+          <div style={{
+            backgroundColor: '#ffffff',
+            borderRadius: '16px',
+            width: '100%',
+            maxWidth: (editingNewsId || isAddNewsModalOpen) ? '840px' : '560px',
+            maxHeight: '92vh',
+            overflowY: 'auto',
+            padding: '28px',
+            boxShadow: '0 25px 60px rgba(0,0,0,0.4)',
+            position: 'relative',
+            borderTop: '5px solid var(--color-red)',
+            margin: 'auto'
+          }}>
+            {/* Modal Close Button */}
+            <button
+              onClick={() => {
+                if (editingTeamId || isAddTeamModalOpen) {
+                  resetTeamForm();
+                  setIsAddTeamModalOpen(false);
+                }
+                if (editingProgId || isAddProgModalOpen) {
+                  resetProgForm();
+                  setIsAddProgModalOpen(false);
+                }
+                if (editingNewsId || isAddNewsModalOpen) {
+                  resetNewsForm();
+                  setIsAddNewsModalOpen(false);
+                }
+              }}
+              style={{
+                position: 'absolute',
+                top: '16px',
+                right: '16px',
+                background: '#f1f5f9',
+                border: 'none',
+                borderRadius: '50%',
+                width: '36px',
+                height: '36px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                fontSize: '1.1rem',
+                color: '#64748b',
+                transition: 'all 0.15s ease'
+              }}
+              onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#fee2e2'; e.currentTarget.style.color = '#ef4444'; }}
+              onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#f1f5f9'; e.currentTarget.style.color = '#64748b'; }}
+            >
+              ✕
+            </button>
+
+            {/* 1. ADD / EDIT PRESENTER MODAL */}
+            {(editingTeamId || isAddTeamModalOpen) && (
+              <div>
+                <div style={{ marginBottom: '20px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--color-red)', textTransform: 'uppercase', letterSpacing: '1px' }}>PRESENTER ROSTER</span>
+                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-dark)' }}>
+                    {editingTeamId ? '✏️ Edit Presenter Profile' : '🎙️ Add Presenter / Team Member'}
+                  </h2>
+                </div>
+
+                <form onSubmit={handleTeamSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Presenter Name *</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., DJ Shirley Beats"
+                      value={teamForm.name}
+                      onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })}
+                      style={inputStyle}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Show Role *</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., Station Manager & Lead Producer"
+                      value={teamForm.role}
+                      onChange={(e) => setTeamForm({ ...teamForm, role: e.target.value })}
+                      style={inputStyle}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Bio / Presenter Details</label>
+                    <textarea
+                      rows="3"
+                      placeholder="Brief bio or show description..."
+                      value={teamForm.bio}
+                      onChange={(e) => setTeamForm({ ...teamForm, bio: e.target.value })}
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '0.9rem' }}>Presenter Photo</label>
+                    {teamForm.image && (
+                      <div style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <img
+                          src={teamForm.image.startsWith('http') ? teamForm.image : `/${teamForm.image}`}
+                          alt="Preview"
+                          style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--color-red)' }}
+                          onError={e => { e.target.style.display = 'none'; }}
+                        />
+                        <span style={{ fontSize: '0.85rem', color: '#64748b' }}>{teamForm.image}</span>
+                      </div>
+                    )}
+                    <label htmlFor="modal-photo-upload" style={{
+                      display: 'flex', alignItems: 'center', gap: '10px',
+                      padding: '10px 16px', border: '2px dashed #cbd5e1',
+                      borderRadius: '10px', cursor: 'pointer', backgroundColor: '#f8fafc',
+                      fontSize: '0.88rem', fontWeight: '600', color: '#475569'
+                    }}>
+                      <span>📷 Change Photo</span>
+                    </label>
+                    <input
+                      id="modal-photo-upload"
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                          const src = ev.target.result;
+                          const img = new Image();
+                          img.onload = () => {
+                            cropImgRef.current = img;
+                            const scale = Math.max(CROP_SIZE / img.naturalWidth, CROP_SIZE / img.naturalHeight);
+                            setCropScale(scale);
+                            setCropOffset({ x: 0, y: 0 });
+                            setCropModal({ src });
+                          };
+                          img.src = src;
+                        };
+                        reader.readAsDataURL(file);
+                        e.target.value = '';
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
+                    <button type="submit" style={{ ...submitBtnStyle, flex: 1, backgroundColor: 'var(--accent-gold)' }}>
+                      💾 Save Presenter Updates
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetTeamForm}
+                      style={{
+                        padding: '14px 20px', borderRadius: '10px',
+                        border: '1px solid #cbd5e1', backgroundColor: '#f1f5f9',
+                        color: '#475569', fontWeight: '700', cursor: 'pointer'
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* 2. ADD / EDIT PROGRAMME SHOW MODAL */}
+            {(editingProgId || isAddProgModalOpen) && (
+              <div>
+                <div style={{ marginBottom: '20px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--color-red)', textTransform: 'uppercase', letterSpacing: '1px' }}>SHOW SCHEDULE</span>
+                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-dark)' }}>
+                    {editingProgId ? '✏️ Edit Programme Show' : '📅 Add New Station Show'}
+                  </h2>
+                </div>
+
+                <form onSubmit={handleProgSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Show Title *</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., The Elgon Breakfast Show"
+                      value={progForm.title}
+                      onChange={(e) => setProgForm({ ...progForm, title: e.target.value })}
+                      style={inputStyle}
+                      required
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '12px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Presenter / Host</label>
+                      <input
+                        type="text"
+                        placeholder="e.g., DJ Erico & Isaac"
+                        value={progForm.host}
+                        onChange={(e) => setProgForm({ ...progForm, host: e.target.value })}
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Air Time Slot *</label>
+                      <input
+                        type="text"
+                        placeholder="6:00 AM - 10:00 AM"
+                        value={progForm.time}
+                        onChange={(e) => setProgForm({ ...progForm, time: e.target.value })}
+                        style={inputStyle}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Category</label>
+                    <select
+                      value={progForm.category}
+                      onChange={(e) => setProgForm({ ...progForm, category: e.target.value })}
+                      style={inputStyle}
+                    >
+                      <option value="daily">Daily Flagship Show</option>
+                      <option value="news">News Bulletin Time</option>
+                      <option value="special">Special Broadcast / Cultural</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Show Description</label>
+                    <textarea
+                      rows="3"
+                      placeholder="Catch the latest music, regional updates, and morning banter..."
+                      value={progForm.summary}
+                      onChange={(e) => setProgForm({ ...progForm, summary: e.target.value })}
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
+                    <button type="submit" style={{ ...submitBtnStyle, flex: 1, backgroundColor: editingProgId ? 'var(--accent-gold)' : 'var(--color-red)' }}>
+                      {editingProgId ? '💾 Save Show Updates' : '📅 Save Show to Schedule'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetProgForm();
+                        setIsAddProgModalOpen(false);
+                      }}
+                      style={{
+                        padding: '14px 20px', borderRadius: '10px',
+                        border: '1px solid #cbd5e1', backgroundColor: '#f1f5f9',
+                        color: '#475569', fontWeight: '700', cursor: 'pointer'
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* 3. ADD / EDIT NEWS BULLETIN MODAL */}
+            {(editingNewsId || isAddNewsModalOpen) && (
+              <div>
+                <div style={{ marginBottom: '20px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--color-red)', textTransform: 'uppercase', letterSpacing: '1px' }}>NEWS & BULLETINS</span>
+                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-dark)' }}>
+                    {editingNewsId ? '✏️ Edit News Bulletin' : '🚀 Publish New News Bulletin'}
+                  </h2>
+                </div>
+
+                <form onSubmit={handleNewsSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Headline Title *</label>
+                    <input
+                      type="text"
+                      placeholder="Enter news headline..."
+                      value={newsForm.title}
+                      onChange={(e) => setNewsForm({ ...newsForm, title: e.target.value })}
+                      style={inputStyle}
+                      required
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '12px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Story Author (Story By)</label>
+                      <input
+                        type="text"
+                        placeholder="e.g., DJ Shirley Beats"
+                        value={newsForm.author}
+                        onChange={(e) => setNewsForm({ ...newsForm, author: e.target.value })}
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Publication Date</label>
+                      <input
+                        type="text"
+                        placeholder="e.g., Feb 18, 2026"
+                        value={newsForm.date}
+                        onChange={(e) => setNewsForm({ ...newsForm, date: e.target.value })}
+                        style={inputStyle}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Summary / Excerpt *</label>
+                    <input
+                      type="text"
+                      placeholder="Short excerpt for cards..."
+                      value={newsForm.summary}
+                      onChange={(e) => setNewsForm({ ...newsForm, summary: e.target.value })}
+                      style={inputStyle}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '0.9rem' }}>Featured Image Asset URL / Name</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., news-expanded-broadcasting.jpg"
+                      value={newsForm.image}
+                      onChange={(e) => setNewsForm({ ...newsForm, image: e.target.value })}
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '0.9rem' }}>Full Article Body & Media Content</label>
+                    <RichArticleEditor
+                      value={newsForm.details}
+                      onChange={(html) => setNewsForm(prev => ({ ...prev, details: html }))}
+                      placeholder="Compose full news story..."
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
+                    <button type="submit" style={{ ...submitBtnStyle, flex: 1, backgroundColor: editingNewsId ? 'var(--accent-gold)' : 'var(--color-red)' }}>
+                      {editingNewsId ? '💾 Save News Updates' : '🚀 Publish Bulletin'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetNewsForm();
+                        setIsAddNewsModalOpen(false);
+                      }}
+                      style={{
+                        padding: '14px 20px', borderRadius: '10px',
+                        border: '1px solid #cbd5e1', backgroundColor: '#f1f5f9',
+                        color: '#475569', fontWeight: '700', cursor: 'pointer'
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
+
     </section>
   );
 };
