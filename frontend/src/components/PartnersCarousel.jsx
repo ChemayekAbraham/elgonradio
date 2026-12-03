@@ -23,21 +23,9 @@ const PartnersCarousel = () => {
       borderTop: '1px solid #e2e8f0',
       borderBottom: '1px solid #e2e8f0'
     }}>
-      <div style={{ textAlign: 'center', marginBottom: '20px', padding: '0 20px' }}>
-        <span style={{
-          color: 'var(--color-red)',
-          fontWeight: '800',
-          fontSize: '0.8rem',
-          letterSpacing: '2px',
-          textTransform: 'uppercase',
-          display: 'block',
-          marginBottom: '4px'
-        }}>
-          TRUSTED INSTITUTIONAL & COMMERCIAL PARTNERS
-        </span>
-        <h3 style={{ fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-dark)', margin: 0 }}>
-          Partners Served by Elgon Radio 95.4 FM
-        </h3>
+      <div className="section-head" style={{ marginBottom: 20, padding: '0 16px' }}>
+        <span className="section-eyebrow">Trusted by</span>
+        <h2 className="section-title" style={{ fontSize: 'clamp(1.3rem, 1.1rem + 1vw, 1.6rem)' }}>Our partners &amp; advertisers</h2>
       </div>
 
       <div className="partners-ticker-wrapper">
@@ -57,7 +45,7 @@ const PartnersCarousel = () => {
               alignItems: 'center'
             }}>
               <span style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--color-dark)', whiteSpace: 'nowrap' }}>
-                🤝 {partner.name}
+                {partner.name}
               </span>
               <span style={{ fontSize: '0.75rem', color: 'var(--color-red)', fontWeight: '700', marginTop: '2px' }}>
                 {partner.detail}

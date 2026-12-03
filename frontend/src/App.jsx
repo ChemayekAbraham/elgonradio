@@ -89,12 +89,19 @@ function App() {
   if (activeTab === 'studio') {
     return (
       <div className="app-container studio-standalone-container">
-        <StudioPortal 
-          programmesData={programmesData}
-          teamMembers={teamMembers}
-          newsArticles={newsArticles}
-          onRefreshData={fetchAllData}
-        />
+        {/* Admin-only: sign-in + MFA required; the server also checks admin access on every call */}
+        <StaffPortal requireAdmin>
+          {(user, logout) => (
+            <StudioPortal 
+              programmesData={programmesData}
+              teamMembers={teamMembers}
+              newsArticles={newsArticles}
+              onRefreshData={fetchAllData}
+              currentUser={user}
+              onLogout={logout}
+            />
+          )}
+        </StaffPortal>
       </div>
     );
   }
@@ -125,10 +132,16 @@ function App() {
               onRateCardClick={() => setIsRateCardOpen(true)}
               onAboutClick={() => handleNavClick('about')}
             />
-            <NewsSection newsArticles={newsArticles} onSelectArticle={handleSelectArticle} />
+            <NewsSection
+              newsArticles={newsArticles}
+              onSelectArticle={handleSelectArticle}
+              limit={4}
+              onViewAll={() => handleNavClick('news')}
+            />
             <ProgramScheduleTracker
               programmesData={programmesData}
               onListenClick={() => handleNavClick('listen')}
+              onViewAll={() => handleNavClick('programmes')}
             />
             <FeedbackSection testimonials={testimonials} onFeedbackSubmitted={fetchTestimonials} />
             <PartnersCarousel />

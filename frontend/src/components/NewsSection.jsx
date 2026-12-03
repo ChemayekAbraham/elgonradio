@@ -1,127 +1,59 @@
-import React, { useState } from 'react';
-import { useScrollAnimationAll } from '../hooks/useScrollAnimation';
+import React from 'react';
 
-const NewsSection = ({ newsArticles, onSelectArticle }) => {
-  const [expandedId, setExpandedId] = useState(null);
-  const cardGridRef = useScrollAnimationAll('.motion-card', 'animate__backInLeft');
-
+/**
+ * News grid. On the home page pass `limit` and `onViewAll` to show the latest few
+ * stories with a link to the full News page.
+ */
+const NewsSection = ({ newsArticles, onSelectArticle, limit, onViewAll }) => {
   if (!newsArticles) return null;
+  const items = limit ? newsArticles.slice(0, limit) : newsArticles;
 
   return (
-    <section id="news" className="fade-in-section" style={{
-      padding: '60px 20px',
-      backgroundColor: 'var(--bg-light)',
-      display: 'flex',
-      justifyContent: 'center'
-    }}>
-      <div style={{ maxWidth: '1200px', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <span style={{
-            color: 'var(--color-red)',
-            fontWeight: '600',
-            fontSize: '0.9rem',
-            letterSpacing: '1px',
-            textTransform: 'uppercase'
-          }}>
-            📰 STAY INFORMED
-          </span>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: '700', color: 'var(--color-dark)', margin: '8px 0' }}>
-            Latest News & Station Updates
-          </h2>
-          <p style={{ color: 'var(--color-gray)', fontSize: '1.1rem', fontWeight: '400' }}>
-            Local updates, broadcasting milestones, and community stories.
-          </p>
+    <section id="news" className="site-section" style={{ backgroundColor: 'var(--bg-light)' }}>
+      <div className="site-container">
+        <div className="section-head">
+          <span className="section-eyebrow">Stay informed</span>
+          <h2 className="section-title">Latest News &amp; Station Updates</h2>
+          <p className="section-lead">Local updates, broadcasting milestones and community stories from across the Elgon region.</p>
         </div>
 
-        <div ref={cardGridRef} className="card-grid-2col" style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(2, 1fr)',
-          gap: '24px'
-        }}>
-          {newsArticles.map((article) => (
-            <div
-              key={article.id}
-              className="motion-card"
-              style={{
-                backgroundColor: 'var(--color-light)',
-                borderRadius: 'var(--radius-md)',
-                overflow: 'hidden',
-                boxShadow: 'var(--shadow-sm)',
-                display: 'flex',
-                flexDirection: 'column'
-              }}
-            >
-              <div className="motion-img-container" style={{ height: '200px', overflow: 'hidden' }}>
+        {items.length === 0 ? (
+          <p style={{ textAlign: 'center', color: 'var(--color-gray)' }}>No news stories yet. Check back soon.</p>
+        ) : (
+          <div className="news-grid">
+            {items.map((article) => (
+              <button
+                key={article.id}
+                type="button"
+                className="news-card"
+                onClick={() => onSelectArticle && onSelectArticle(article.id)}
+              >
                 <img
-                  src={`/${article.image}`}
-                  alt={article.title}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  onError={(e) => { e.target.src = '/background12.jpg'; }}
+                  className="news-card-img"
+                  src={/^https?:\/\//.test(article.image || '') ? article.image : `/${article.image}`}
+                  alt=""
+                  loading="lazy"
+                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/background-optimized.webp'; }}
                 />
-              </div>
+                <span className="news-card-body">
+                  <span className="news-card-meta">
+                    <span className="by">{article.author || 'Elgon News Desk'}</span>
+                    {article.date && <><span aria-hidden="true">·</span><span>{article.date}</span></>}
+                  </span>
+                  <span className="news-card-title">{article.title}</span>
+                  <span className="news-card-summary">{article.summary}</span>
+                  <span className="news-card-more">Read story →</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
 
-              <div style={{ padding: '24px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: '600', color: 'var(--color-red)', marginBottom: '4px' }}>
-                    <span>✍️ {article.author || 'Elgon News Desk'}</span>
-                    <span>•</span>
-                    <span>📅 {article.date}</span>
-                  </div>
-                  <h3 style={{ fontSize: '1.3rem', fontWeight: '600', color: 'var(--color-dark)', margin: '8px 0 12px' }}>
-                    {article.title}
-                  </h3>
-                  <p style={{ color: 'var(--color-gray)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '14px', fontWeight: '400' }}>
-                    {article.summary}
-                  </p>
-
-                  {!onSelectArticle && expandedId === article.id && (
-                    <div 
-                      className="rich-article-body"
-                      style={{
-                        padding: '16px',
-                        backgroundColor: 'var(--bg-light)',
-                        borderRadius: 'var(--radius-sm)',
-                        borderLeft: '4px solid var(--color-red)',
-                        fontSize: '0.92rem',
-                        lineHeight: '1.7',
-                        color: 'var(--color-dark)',
-                        marginBottom: '14px',
-                        fontWeight: '400',
-                        overflowX: 'auto'
-                      }}
-                      dangerouslySetInnerHTML={{ __html: article.details || 'No detailed content available for this news story.' }}
-                    />
-                  )}
-                </div>
-
-                <button
-                  onClick={() => {
-                    if (onSelectArticle) {
-                      onSelectArticle(article.id);
-                    } else {
-                      setExpandedId(expandedId === article.id ? null : article.id);
-                    }
-                  }}
-                  className="motion-button"
-                  style={{
-                    backgroundColor: 'var(--color-red)',
-                    color: 'var(--color-light)',
-                    border: 'none',
-                    borderRadius: '20px',
-                    padding: '8px 18px',
-                    fontSize: '0.88rem',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    alignSelf: 'flex-start',
-                    transition: 'var(--transition)'
-                  }}
-                >
-                  Read Full Story
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+        {onViewAll && limit && newsArticles.length > limit && (
+          <div style={{ textAlign: 'center', marginTop: 32 }}>
+            <button type="button" className="site-btn is-dark" onClick={onViewAll}>View all news</button>
+          </div>
+        )}
       </div>
     </section>
   );

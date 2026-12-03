@@ -1,182 +1,128 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
-const Navbar = ({ activeTab, setActiveTab, onOpenContact, onRateCardClick }) => {
+const NAV_ITEMS = [
+  { id: 'home', label: 'Home' },
+  { id: 'listen', label: 'Listen Live' },
+  { id: 'news', label: 'News' },
+  { id: 'programmes', label: 'Programmes' },
+  { id: 'team', label: 'Presenters' },
+  { id: 'about', label: 'About' },
+  { id: 'feedback', label: 'Feedback' },
+];
+
+const MenuIcon = ({ open }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+    {open ? (
+      <>
+        <line x1="6" y1="6" x2="18" y2="18" />
+        <line x1="18" y1="6" x2="6" y2="18" />
+      </>
+    ) : (
+      <>
+        <line x1="4" y1="7" x2="20" y2="7" />
+        <line x1="4" y1="12" x2="20" y2="12" />
+        <line x1="4" y1="17" x2="20" y2="17" />
+      </>
+    )}
+  </svg>
+);
+
+const Navbar = ({ activeTab, setActiveTab, onOpenContact }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const navItems = [
-    { id: 'home', label: 'Home' },
-    { id: 'about', label: 'About Us' },
-    { id: 'listen', label: '📻 Listen Live' },
-    { id: 'news', label: '📰 News' },
-    { id: 'programmes', label: '📅 Programmes' },
-    { id: 'team', label: '🎙️ Presenters' },
-    { id: 'feedback', label: '💬 Feedback' },
-  ];
+  // Close the mobile menu with Escape, and lock page scroll while it's open.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [menuOpen]);
 
-  const handleNavClick = (id) => {
+  const go = (id) => {
     setActiveTab(id);
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <header style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      width: '100%',
-      backgroundColor: 'rgba(255, 255, 255, 0.98)',
-      backdropFilter: 'blur(12px)',
-      boxShadow: 'var(--shadow-sm)',
-      zIndex: 1000,
-      padding: '12px 24px',
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      borderBottom: '2px solid var(--color-red)'
-    }}>
-      {/* Brand Logo */}
-      <div 
-        onClick={() => handleNavClick('home')}
-        style={{
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px'
-        }}
-      >
-        <img 
-          src="/elgon-radio-logo.jpg" 
-          alt="Elgon Radio 95.4 FM Logo" 
-          style={{ 
-            height: '52px', 
-            width: '52px', 
-            borderRadius: '50%', 
-            objectFit: 'contain',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-            border: '2px solid var(--color-red)'
-          }} 
-        />
-        <h1 style={{ fontSize: '1.35rem', fontWeight: '700', color: 'var(--color-red)', margin: 0, letterSpacing: '-0.5px' }}>
-          ELGON <span style={{ color: 'var(--color-dark)' }}>RADIO</span>
-        </h1>
-      </div>
-
-      {/* Desktop Horizontal Navigation */}
-      <nav className="desktop-nav">
-        {navItems.map((item) => (
-          <button
-            key={item.id}
-            onClick={() => handleNavClick(item.id)}
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: '0.92rem',
-              fontWeight: activeTab === item.id ? '600' : '400',
-              color: activeTab === item.id ? 'var(--color-red)' : 'var(--color-gray)',
-              cursor: 'pointer',
-              padding: '6px 12px',
-              borderRadius: '20px',
-              transition: 'var(--transition)',
-              backgroundColor: activeTab === item.id ? 'rgba(230, 0, 0, 0.08)' : 'transparent'
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-
-        <button
-          onClick={onOpenContact}
-          style={{
-            backgroundColor: 'var(--color-red)',
-            color: 'var(--color-light)',
-            border: 'none',
-            padding: '8px 18px',
-            borderRadius: '20px',
-            fontWeight: '600',
-            fontSize: '0.88rem',
-            cursor: 'pointer',
-            boxShadow: '0 4px 10px rgba(230,0,0,0.3)',
-            transition: 'var(--transition)'
-          }}
-        >
-          Contact Us
+    <>
+      <header className="site-header">
+        <button type="button" className="site-brand" onClick={() => go('home')} aria-label="Elgon Radio home">
+          <img src="/elgon-radio-logo.png" alt="" />
+          <span style={{ textAlign: 'left' }}>
+            <span className="site-brand-name">ELGON <span>RADIO</span></span>
+            <span className="site-brand-sub">95.4 FM · KAPCHORWA</span>
+          </span>
         </button>
-      </nav>
 
-      {/* Mobile Toggle Button */}
-      <button 
-        onClick={() => setMenuOpen(!menuOpen)}
-        className="mobile-hamburger-btn"
-        aria-label="Toggle navigation menu"
-      >
-        <span style={{ fontSize: '1.25rem', lineHeight: 1 }}>{menuOpen ? '✕' : '☰'}</span>
-      </button>
-
-      {/* Mobile Menu Dropdown Panel */}
-      {menuOpen && (
-        <div 
-          className="mobile-dropdown-menu"
-          style={{
-            position: 'fixed',
-            top: '62px',
-            left: 0,
-            width: '100%',
-            backgroundColor: '#ffffff',
-            boxShadow: 'var(--shadow-lg)',
-            padding: '16px 20px 24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            zIndex: 999,
-            borderBottom: '3px solid var(--color-red)'
-          }}
-        >
-          {navItems.map((item) => (
+        {/* Desktop navigation */}
+        <nav className="site-nav" aria-label="Main">
+          {NAV_ITEMS.map((item) => (
             <button
               key={item.id}
-              onClick={() => handleNavClick(item.id)}
-              style={{
-                background: activeTab === item.id ? 'rgba(230, 0, 0, 0.08)' : 'transparent',
-                border: 'none',
-                textAlign: 'left',
-                padding: '12px 16px',
-                borderRadius: '10px',
-                fontSize: '1rem',
-                fontWeight: activeTab === item.id ? '600' : '400',
-                color: activeTab === item.id ? 'var(--color-red)' : 'var(--color-dark)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between'
-              }}
+              type="button"
+              className={`site-nav-link ${activeTab === item.id ? 'is-active' : ''}`}
+              aria-current={activeTab === item.id ? 'page' : undefined}
+              onClick={() => go(item.id)}
             >
-              <span>{item.label}</span>
-              {activeTab === item.id && <span style={{ color: 'var(--color-red)' }}>●</span>}
+              {item.label}
             </button>
           ))}
-
-          <button
-            onClick={() => { setMenuOpen(false); onOpenContact(); }}
-            style={{
-              marginTop: '10px',
-              backgroundColor: 'var(--color-red)',
-              color: 'var(--color-light)',
-              border: 'none',
-              padding: '14px',
-              borderRadius: '12px',
-              fontWeight: '600',
-              fontSize: '1rem',
-              cursor: 'pointer',
-              textAlign: 'center',
-              boxShadow: '0 4px 12px rgba(230,0,0,0.3)'
-            }}
-          >
+          <button type="button" className="site-btn" style={{ marginLeft: 8 }} onClick={onOpenContact}>
             Contact Us
           </button>
+        </nav>
+
+        {/* Mobile: quick listen + menu toggle */}
+        <div className="site-header-actions">
+          <button type="button" className="site-btn site-listen-pill" onClick={() => go('listen')}>
+            <span style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 12 }} aria-hidden="true">
+              <span className="equalizer-bar" />
+              <span className="equalizer-bar" />
+              <span className="equalizer-bar" />
+            </span>
+            Listen
+          </button>
+          <button
+            type="button"
+            className="site-icon-btn"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="site-mobile-menu"
+          >
+            <MenuIcon open={menuOpen} />
+          </button>
         </div>
+      </header>
+
+      {menuOpen && (
+        <>
+          <button type="button" className="site-menu-backdrop" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
+          <nav id="site-mobile-menu" className="site-mobile-menu" aria-label="Main">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`site-nav-link ${activeTab === item.id ? 'is-active' : ''}`}
+                aria-current={activeTab === item.id ? 'page' : undefined}
+                onClick={() => go(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+            <button type="button" className="site-btn" onClick={() => { setMenuOpen(false); onOpenContact(); }}>
+              Contact Us
+            </button>
+          </nav>
+        </>
       )}
-    </header>
+    </>
   );
 };
 

@@ -99,9 +99,10 @@ CREATE TABLE IF NOT EXISTS staff_accounts (
     id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    role VARCHAR(255) DEFAULT 'Presenter',
-    status VARCHAR(50) DEFAULT 'pending', -- 'pending', 'approved', 'rejected'
+    password VARCHAR(255) NOT NULL, -- bcrypt hash, never plain text
+    role VARCHAR(255) DEFAULT 'Presenter', -- job title shown in the UI
+    access_level VARCHAR(20) NOT NULL DEFAULT 'staff', -- 'staff' or 'admin' (controls permissions)
+    status VARCHAR(50) DEFAULT 'pending', -- 'pending', 'approved', 'rejected', 'suspended'
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

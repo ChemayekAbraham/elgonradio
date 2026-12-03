@@ -1,113 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
+import StaffAuthLayout from './StaffAuthLayout';
 
-const STEPS = [
-  { label: 'Email address verified' },
-  { label: 'Password authenticated' },
-  { label: 'MFA code confirmed' },
-  { label: 'Checking role & permissions' },
-  { label: 'Access granted!' },
-];
-
-const VerifyingPage = ({ onComplete }) => {
-  const [step, setStep] = useState(0);
-
+// Short confirmation after MFA succeeds, then continues to the dashboard.
+const VerifyingPage = ({ onComplete, portal = 'staff', user }) => {
   useEffect(() => {
-    const timers = STEPS.map((_, i) =>
-      setTimeout(() => setStep(i + 1), (i + 1) * 650)
-    );
-    const done = setTimeout(onComplete, (STEPS.length + 1) * 650 + 300);
-    return () => { timers.forEach(clearTimeout); clearTimeout(done); };
+    const t = setTimeout(onComplete, 1100);
+    return () => clearTimeout(t);
   }, [onComplete]);
 
-  const allDone = step >= STEPS.length;
+  const firstName = (user?.name || '').split(' ')[0];
 
   return (
-    <div style={{
-      minHeight: '100vh', backgroundColor: '#080d1a',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '24px'
-    }}>
-      <div style={{ width: '100%', maxWidth: 460, textAlign: 'center' }}>
-
-        {/* Status circle */}
+    <StaffAuthLayout portal={portal} step={3}>
+      <div style={{ textAlign: 'center', padding: '12px 0' }} role="status" aria-live="polite">
         <div style={{
-          width: 100, height: 100, borderRadius: '50%', margin: '0 auto 36px',
+          width: 72, height: 72, margin: '0 auto 22px', borderRadius: '50%',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '1.8rem', color: '#ffffff', fontWeight: '700',
-          background: allDone
-            ? 'linear-gradient(135deg, #10b981, #059669)'
-            : 'linear-gradient(135deg, rgba(230,0,0,0.18), rgba(230,0,0,0.04))',
-          border: `3px solid ${allDone ? '#10b981' : 'rgba(230,0,0,0.3)'}`,
-          boxShadow: allDone
-            ? '0 0 40px rgba(16,185,129,0.35), 0 0 80px rgba(16,185,129,0.12)'
-            : '0 0 40px rgba(230,0,0,0.2)',
-          transition: 'all 0.6s ease',
-          animation: allDone ? 'pulseGlow 2s 1' : 'none'
+          background: 'rgba(16, 185, 129, 0.12)', border: '2px solid rgba(16, 185, 129, 0.5)', color: '#34d399'
         }}>
-          {allDone ? '✓' : step + 1}
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
         </div>
-
-        <h2 style={{
-          color: '#ffffff', fontSize: '1.8rem', fontWeight: '700',
-          marginBottom: 36, transition: 'all 0.4s'
-        }}>
-          {allDone ? 'Access Granted!' : 'Authenticating…'}
-        </h2>
-
-        {/* Step list */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
-          {STEPS.map((s, i) => {
-            const done    = step > i;
-            const current = step === i;
-            return (
-              <div
-                key={i}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 14,
-                  padding: '14px 20px', borderRadius: 14,
-                  backgroundColor: done
-                    ? 'rgba(16,185,129,0.08)'
-                    : current
-                    ? 'rgba(230,0,0,0.06)'
-                    : 'rgba(255,255,255,0.02)',
-                  border: `1px solid ${done
-                    ? 'rgba(16,185,129,0.2)'
-                    : current
-                    ? 'rgba(230,0,0,0.18)'
-                    : 'rgba(255,255,255,0.04)'}`,
-                  opacity: done || current ? 1 : 0.3,
-                  transform: done || current ? 'none' : 'translateX(-8px)',
-                  transition: 'all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                  transitionDelay: `${i * 0.05}s`
-                }}
-              >
-                <span style={{
-                  fontSize: '0.92rem', fontWeight: '500',
-                  color: done ? '#10b981' : current ? '#e60000' : '#374151',
-                  transition: 'color 0.4s'
-                }}>
-                  {s.label}
-                </span>
-                {done && (
-                  <span style={{ marginLeft: 'auto', color: '#10b981', fontWeight: '600', fontSize: '0.8rem' }}>
-                    ✓
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {allDone && (
-          <p style={{
-            color: '#10b981', fontSize: '0.9rem', fontWeight: '500',
-            marginTop: 28, animation: 'fadeInUp 0.5s ease'
-          }}>
-            Redirecting to your dashboard…
-          </p>
-        )}
+        <h2 className="sa-title">{firstName ? `Welcome, ${firstName}` : 'You’re signed in'}</h2>
+        <p className="sa-subtitle" style={{ marginBottom: 0 }}>
+          Opening your {portal === 'admin' ? 'Studio Admin dashboard' : 'dashboard'}…
+        </p>
       </div>
-    </div>
+    </StaffAuthLayout>
   );
 };
 

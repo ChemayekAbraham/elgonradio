@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { sanitizeHtml } from '../utils/security';
 import { Editor } from '@tinymce/tinymce-react';
 
 const RichArticleEditor = ({ value = '', onChange, height = 450, placeholder = 'Write your news article content...' }) => {
@@ -187,7 +188,7 @@ const RichArticleEditor = ({ value = '', onChange, height = 450, placeholder = '
           ref={fallbackRef}
           contentEditable
           onInput={() => onChange && onChange(fallbackRef.current.innerHTML)}
-          dangerouslySetInnerHTML={{ __html: value }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(value) }}
           style={{ minHeight: `${height - 60}px`, padding: '16px', outline: 'none', fontSize: '0.95rem', lineHeight: '1.6' }}
         />
       </div>

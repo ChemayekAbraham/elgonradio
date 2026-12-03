@@ -288,166 +288,76 @@ const ShowDetailModal = ({ show, onClose, onListen }) => {
 };
 
 /* ══════════════════════════════════════════════════════
-   ProgramCard (with View button)
+   ProgramCard — compact, time-first. The show photo only appears
+   if it actually loads, so missing images never leave grey boxes.
 ══════════════════════════════════════════════════════ */
+function splitStart(timeStr) {
+  const m = (timeStr || '').match(/(\d{1,2}(?::\d{2})?)\s*(AM|PM)?/i);
+  if (!m) return { clock: timeStr || '', period: '' };
+  return { clock: m[1], period: (m[2] || '').toUpperCase() };
+}
+
 const ProgramCard = ({ show, status, onListen, onView }) => {
   const cat = CAT_COLOR[show.category] || CAT_COLOR.daily;
   const isLive = status === 'live';
   const isNext = status === 'next';
+  const [imgOk, setImgOk] = useState(Boolean(show.image));
+  const range = show.time?.replace(/\s*(Daily|Mon.*|Fri.*|Weekend.*)/i, '').trim();
+  const { clock, period } = splitStart(range);
 
   return (
-    <div
-      style={{
-        backgroundColor: '#ffffff',
-        borderRadius: 18,
-        overflow: 'hidden',
-        boxShadow: isLive
-          ? '0 8px 32px rgba(230,0,0,0.18), 0 0 0 2px rgba(230,0,0,0.4)'
-          : '0 4px 16px rgba(15,23,42,0.08)',
-        display: 'flex',
-        flexDirection: 'column',
-        transition: 'transform 0.25s ease, box-shadow 0.25s ease',
-        cursor: 'default',
-        minWidth: 0,
-        flex: '0 0 auto',
-        width: '100%',
-      }}
-      className="schedule-card"
-    >
-      {/* Image area */}
-      <div style={{ position: 'relative', height: 160, backgroundColor: '#0f172a', overflow: 'hidden', flexShrink: 0 }}>
-        <img
-          src={`/${show.image}`}
-          alt={show.title}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: isLive ? 1 : 0.85 }}
-          onError={e => { e.target.src = '/background13.jpg'; }}
-        />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(15,23,42,0.85) 0%, transparent 55%)' }} />
-
-        {/* Time pill */}
-        <div style={{
-          position: 'absolute', bottom: 10, left: 10,
-          backgroundColor: 'rgba(15,23,42,0.85)', backdropFilter: 'blur(8px)',
-          color: '#ffffff', fontSize: '0.78rem', fontWeight: '800',
-          padding: '4px 10px', borderRadius: 20,
-          border: '1px solid rgba(255,255,255,0.12)', letterSpacing: '0.3px'
-        }}>
-          {show.time?.replace(/\s*(Daily|Mon.*|Fri.*|Weekend.*)/i, '').trim()}
-        </div>
-
-        {/* Status badge */}
-        {(isLive || isNext) && (
-          <div style={{
-            position: 'absolute', top: 10, right: 10,
-            backgroundColor: isLive ? '#e60000' : '#f59e0b',
-            color: '#ffffff', fontSize: '0.72rem', fontWeight: '900',
-            padding: '4px 10px', borderRadius: 20,
-            display: 'flex', alignItems: 'center', gap: 5,
-            letterSpacing: '0.5px', textTransform: 'uppercase',
-            boxShadow: isLive ? '0 0 12px rgba(230,0,0,0.5)' : 'none',
-            animation: isLive ? 'livePulse 2s infinite' : 'none'
-          }}>
-            {isLive && <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#fff', display: 'inline-block' }} />}
-            {isLive ? 'LIVE' : 'UP NEXT'}
-          </div>
-        )}
-
-        {/* Category badge */}
-        <div style={{
-          position: 'absolute', top: 10, left: 10,
-          backgroundColor: cat.bg, color: cat.text,
-          fontSize: '0.68rem', fontWeight: '800',
-          padding: '3px 9px', borderRadius: 20,
-          border: `1px solid ${cat.border}`,
-          backdropFilter: 'blur(8px)',
-          letterSpacing: '0.5px', textTransform: 'uppercase'
-        }}>
-          {cat.label}
-        </div>
+    <article className={`sched-card ${isLive ? 'is-live' : ''}`}>
+      <div className="sched-time" aria-hidden="true">
+        <strong>{clock}</strong>
+        <span>{period}</span>
       </div>
 
-      {/* Content */}
-      <div style={{ padding: '16px 18px 18px', flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <h3 style={{ fontSize: '0.95rem', fontWeight: '800', color: '#0f172a', margin: 0, lineHeight: 1.3 }}>
-          {show.title}
-        </h3>
-        <p style={{
-          fontSize: '0.82rem', color: '#64748b', margin: 0, lineHeight: 1.5,
-          display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden'
-        }}>
-          {show.summary}
-        </p>
-
-        {/* Host */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
-          <div style={{
-            width: 28, height: 28, borderRadius: '50%',
-            backgroundColor: cat.bg, border: `2px solid ${cat.border}`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '0.75rem', fontWeight: '800', color: cat.text, flexShrink: 0
-          }}>
-            {show.host ? show.host.charAt(0).toUpperCase() : '?'}
-          </div>
-          <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#475569' }}>
-            {show.host || 'Station Presenter'}
-          </span>
+      <div className="sched-body">
+        <div className="sched-tags">
+          <span className="sched-cat" style={{ color: cat.text, backgroundColor: cat.bg }}>{cat.label}</span>
+          {isLive && <span className="sched-status is-live"><span className="dot" />On air</span>}
+          {isNext && <span className="sched-status is-next">Up next</span>}
         </div>
-
-        {/* ── Buttons row ── */}
-        <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
-          {/* View Details button — always shown */}
-          <button
-            onClick={() => onView && onView(show)}
-            style={{
-              flex: 1, padding: '9px 10px',
-              border: `1.5px solid ${cat.border}`,
-              borderRadius: 12,
-              backgroundColor: cat.bg,
-              color: cat.text, fontWeight: '600', fontSize: '0.8rem',
-              cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-              transition: 'all 0.2s',
-            }}
-          >
-            View
+        <h3 className="sched-title">
+          {/* Stretched button: the whole card opens the show details */}
+          <button type="button" className="sched-open" onClick={() => onView && onView(show)}>
+            {show.title}
           </button>
-
-          {/* Listen Live (only when live) or schedule pill */}
-          {isLive ? (
-            <button
-              onClick={() => onListen && onListen()}
-              style={{
-                flex: 1, padding: '9px 10px',
-                background: 'linear-gradient(135deg, #e60000, #b50000)',
-                border: 'none', borderRadius: 12,
-                color: '#fff', fontWeight: '600', fontSize: '0.8rem',
-                cursor: 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-                boxShadow: '0 4px 14px rgba(230,0,0,0.35)',
-              }}
-            >
-              Live
-            </button>
-          ) : (
-            <div style={{
-              flex: 1, padding: '9px 10px',
-              border: '1px solid #e2e8f0', borderRadius: 12,
-              color: '#94a3b8', fontSize: '0.8rem', fontWeight: '500',
-              textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              {isNext ? 'Soon' : 'Scheduled'}
-            </div>
-          )}
-        </div>
+        </h3>
+        <p className="sched-meta">
+          {show.host || 'Station Presenter'}
+          <span aria-hidden="true"> · </span>
+          <span className="sched-range">{range}</span>
+        </p>
+        {isLive && (
+          <button type="button" className="site-btn sched-listen" onClick={() => onListen && onListen()}>
+            <span style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 12 }} aria-hidden="true">
+              <span className="equalizer-bar" style={{ width: 3, backgroundColor: '#fff' }} />
+              <span className="equalizer-bar" style={{ width: 3, backgroundColor: '#fff' }} />
+              <span className="equalizer-bar" style={{ width: 3, backgroundColor: '#fff' }} />
+            </span>
+            Listen live
+          </button>
+        )}
       </div>
-    </div>
+
+      {imgOk && (
+        <img
+          className="sched-thumb"
+          src={`/${show.image}`}
+          alt=""
+          loading="lazy"
+          onError={() => setImgOk(false)}
+        />
+      )}
+    </article>
   );
 };
 
 /* ══════════════════════════════════════════════════════
    Main Component
 ══════════════════════════════════════════════════════ */
-const ProgramScheduleTracker = ({ programmesData, onListenClick }) => {
+const ProgramScheduleTracker = ({ programmesData, onListenClick, onViewAll }) => {
   const week = buildWeek();
   const todayIdx = new Date().getDay();
   const [selectedDay, setSelectedDay] = useState(todayIdx);
@@ -475,76 +385,86 @@ const ProgramScheduleTracker = ({ programmesData, onListenClick }) => {
   };
 
   return (
-    <section id="schedule" style={{ padding: '70px 20px', backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
+    <section id="schedule" className="site-section" style={{ backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
       <style>{`
         @keyframes livePulse {
           0%, 100% { box-shadow: 0 0 0 0 rgba(230,0,0,0.6); }
           50%       { box-shadow: 0 0 0 6px rgba(230,0,0,0); }
         }
-        .schedule-card:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 12px 36px rgba(15,23,42,0.14) !important;
-        }
         .day-pill:hover { border-color: #e60000 !important; color: #e60000 !important; }
-        .schedule-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 20px;
+        .sched-days { display: flex; gap: 8px; margin-bottom: 28px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; scrollbar-width: none; }
+        .sched-days::-webkit-scrollbar { display: none; }
+        .sched-days .day-pill { scroll-snap-align: start; }
+        .schedule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        @media (max-width: 1100px) { .schedule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 680px)  { .schedule-grid { grid-template-columns: 1fr; gap: 10px; } }
+
+        .sched-card {
+          position: relative; display: flex; gap: 14px; align-items: flex-start;
+          background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+          padding: 14px 14px 14px 0; overflow: hidden;
+          transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
         }
-        @media (max-width: 1100px) { .schedule-grid { grid-template-columns: repeat(3, 1fr); } }
-        @media (max-width: 800px)  { .schedule-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 500px)  { .schedule-grid { grid-template-columns: 1fr; } }
+        .sched-card:hover { border-color: #cbd5e1; box-shadow: 0 10px 24px -14px rgba(15,23,42,0.35); transform: translateY(-2px); }
+        .sched-card:focus-within { border-color: #e60000; }
+        .sched-card.is-live { border-color: rgba(230,0,0,0.45); box-shadow: 0 10px 28px -14px rgba(230,0,0,0.45); background: linear-gradient(90deg, rgba(230,0,0,0.05), #fff 60%); }
+        .sched-time {
+          flex: 0 0 74px; align-self: stretch;
+          display: flex; flex-direction: column; align-items: center; justify-content: center;
+          border-right: 1px solid #f1f5f9; margin: -14px 0; padding: 14px 0;
+          color: #0f172a;
+        }
+        .sched-card.is-live .sched-time { border-right-color: rgba(230,0,0,0.2); color: #e60000; }
+        .sched-time strong { font-size: 1.15rem; font-weight: 800; line-height: 1; letter-spacing: -0.3px; }
+        .sched-time span { font-size: 0.7rem; font-weight: 700; color: #94a3b8; margin-top: 4px; letter-spacing: 0.6px; }
+        .sched-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+        .sched-tags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .sched-cat, .sched-status { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; }
+        .sched-status.is-live { display: inline-flex; align-items: center; gap: 5px; background: #e60000; color: #fff; }
+        .sched-status.is-live .dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: livePulse 2s infinite; }
+        .sched-status.is-next { background: rgba(245,158,11,0.15); color: #b45309; }
+        .sched-title { margin: 0; font-size: 0.98rem; font-weight: 700; line-height: 1.3; color: #0f172a; }
+        .sched-open { all: unset; cursor: pointer; }
+        .sched-open::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+        .sched-open:focus-visible { outline: none; }
+        .sched-meta { margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4; }
+        .sched-range { white-space: nowrap; }
+        .sched-listen { position: relative; z-index: 1; align-self: flex-start; margin-top: 6px; padding: 8px 14px; font-size: 0.82rem; }
+        .sched-thumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
       `}</style>
 
-      <div style={{ maxWidth: 1240, margin: '0 auto' }}>
+      <div className="site-container">
 
         {/* ── Header ── */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 32 }}>
-          <div>
-            <span style={{ color: '#e60000', fontWeight: '600', fontSize: '0.82rem', letterSpacing: '2px', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>
-              📅 ON AIR SCHEDULE
-            </span>
-            <h2 style={{ fontSize: '2.2rem', fontWeight: '700', color: '#0f172a', margin: 0, lineHeight: 1.2 }}>
-              {FULL_DAYS[selectedDay]}'s Programs
-            </h2>
-            <p style={{ color: '#64748b', margin: '6px 0 0', fontSize: '0.95rem', fontWeight: '400' }}>
-              {shows.length} program{shows.length !== 1 ? 's' : ''} scheduled
-              {isToday && liveShow && (
-                <span style={{ marginLeft: 10, color: '#e60000', fontWeight: '600' }}>
-                  · {liveShow.title} is LIVE now
-                </span>
-              )}
-            </p>
-          </div>
-          {isToday && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              backgroundColor: '#fff', border: '1px solid #e2e8f0',
-              borderRadius: 30, padding: '8px 18px',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
-            }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block', boxShadow: '0 0 0 3px rgba(16,185,129,0.25)', animation: 'livePulse 2s infinite' }} />
-              <span style={{ fontWeight: '500', color: '#0f172a', fontSize: '0.85rem' }}>Broadcast Active</span>
-            </div>
-          )}
+        <div className="section-head is-left" style={{ maxWidth: 'none', marginBottom: 20 }}>
+          <span className="section-eyebrow">On-air schedule</span>
+          <h2 className="section-title">{isToday ? 'Today on Elgon Radio' : `${FULL_DAYS[selectedDay]}'s programmes`}</h2>
+          <p className="section-lead" style={{ marginTop: 6 }}>
+            {shows.length} programme{shows.length !== 1 ? 's' : ''}
+            {isToday && liveShow && (
+              <span style={{ color: '#e60000', fontWeight: 600 }}> · On air now: {liveShow.title}</span>
+            )}
+          </p>
         </div>
 
         {/* ── Day selector ── */}
-        <div style={{ display: 'flex', gap: 10, marginBottom: 36, overflowX: 'auto', paddingBottom: 4 }}>
+        <div className="sched-days" role="tablist" aria-label="Choose a day">
           {week.map(({ dayIdx, label, date, isToday: dayIsToday }) => (
             <button
               key={dayIdx}
               className="day-pill"
+              role="tab"
+              aria-selected={selectedDay === dayIdx}
               onClick={() => setSelectedDay(dayIdx)}
               style={{
-                flexShrink: 0, padding: '10px 20px', borderRadius: 14,
+                flexShrink: 0, padding: '8px 14px', borderRadius: 12,
                 border: selectedDay === dayIdx ? 'none' : '1.5px solid #e2e8f0',
                 backgroundColor: selectedDay === dayIdx ? '#e60000' : '#ffffff',
                 color: selectedDay === dayIdx ? '#ffffff' : '#475569',
                 fontWeight: selectedDay === dayIdx ? '600' : '400', fontSize: '0.88rem', cursor: 'pointer',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-                boxShadow: selectedDay === dayIdx ? '0 6px 20px rgba(230,0,0,0.35)' : '0 2px 6px rgba(0,0,0,0.04)',
-                transition: 'all 0.2s ease', position: 'relative', minWidth: 62
+                boxShadow: selectedDay === dayIdx ? '0 6px 16px rgba(230,0,0,0.3)' : 'none',
+                transition: 'all 0.2s ease', position: 'relative', minWidth: 56
               }}
             >
               <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>{label.toUpperCase()}</span>
@@ -578,26 +498,11 @@ const ProgramScheduleTracker = ({ programmesData, onListenClick }) => {
         )}
 
         {/* ── CTA ── */}
-        <div style={{ textAlign: 'center', marginTop: 40 }}>
-          <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: 14, fontWeight: '400' }}>
-            Want to see the full weekly programme guide?
-          </p>
-          <a
-            href="#programmes"
-            onClick={e => { e.preventDefault(); document.getElementById('programmes')?.scrollIntoView({ behavior: 'smooth' }); }}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              backgroundColor: '#0f172a', color: '#ffffff',
-              padding: '12px 28px', borderRadius: 30,
-              fontWeight: '600', fontSize: '0.9rem',
-              textDecoration: 'none',
-              boxShadow: '0 4px 16px rgba(15,23,42,0.2)',
-              transition: 'all 0.2s'
-            }}
-          >
-            View All Programmes
-          </a>
-        </div>
+        {onViewAll && (
+          <div style={{ textAlign: 'center', marginTop: 32 }}>
+            <button type="button" className="site-btn is-dark" onClick={onViewAll}>See the full weekly guide</button>
+          </div>
+        )}
       </div>
 
       {/* ── Show Detail Modal ── */}

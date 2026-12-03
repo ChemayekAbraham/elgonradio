@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { sanitizeHtml } from '../utils/security';
 
 const ArticleDetailPage = ({ article, newsArticles = [], onBack, onSelectArticle }) => {
   useEffect(() => {
@@ -12,7 +13,7 @@ const ArticleDetailPage = ({ article, newsArticles = [], onBack, onSelectArticle
     .slice(0, 3);
 
   return (
-    <div style={{ backgroundColor: 'var(--bg-light)', minHeight: '100vh', padding: '40px 20px 80px' }}>
+    <div style={{ backgroundColor: 'var(--bg-light)', minHeight: '100vh', padding: 'clamp(20px, 5vw, 40px) 16px 80px' }}>
       <div style={{ maxWidth: '960px', margin: '0 auto' }}>
         {/* Back Navigation */}
         <button
@@ -68,17 +69,18 @@ const ArticleDetailPage = ({ article, newsArticles = [], onBack, onSelectArticle
               textTransform: 'uppercase',
               letterSpacing: '0.5px'
             }}>
-              📰 Official Bulletin
+              Elgon News
             </div>
           </div>
 
           {/* Article Header & Meta */}
-          <div style={{ padding: '36px 36px 20px' }}>
+          <div style={{ padding: 'clamp(20px, 5vw, 36px) clamp(18px, 5vw, 36px) 20px' }}>
             <h1 style={{
-              fontSize: '2.2rem',
+              fontSize: 'clamp(1.6rem, 1.1rem + 2.2vw, 2.3rem)',
               fontWeight: '800',
               color: 'var(--color-dark)',
-              lineHeight: '1.3',
+              lineHeight: '1.2',
+              letterSpacing: '-0.4px',
               marginBottom: '18px'
             }}>
               {article.title}
@@ -97,13 +99,12 @@ const ArticleDetailPage = ({ article, newsArticles = [], onBack, onSelectArticle
               marginBottom: '28px'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', color: 'var(--color-dark)', fontSize: '0.95rem' }}>
-                <span style={{ fontSize: '1.2rem' }}>✍️</span>
-                <span>Story By:</span>
+                <span>By</span>
                 <span style={{ color: 'var(--color-red)' }}>{article.author || 'Elgon News Desk'}</span>
               </div>
               <div style={{ color: '#cbd5e1' }}>•</div>
               <div style={{ fontSize: '0.9rem', color: 'var(--color-gray)', fontWeight: '500' }}>
-                📅 Published: {article.date || 'Recent Broadcast'}
+                {article.date || 'Recent broadcast'}
               </div>
             </div>
 
@@ -126,7 +127,7 @@ const ArticleDetailPage = ({ article, newsArticles = [], onBack, onSelectArticle
             <div
               className="rich-article-body"
               style={{ minHeight: '200px' }}
-              dangerouslySetInnerHTML={{ __html: article.details || article.summary }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.details || article.summary) }}
             />
           </div>
         </article>
@@ -179,7 +180,7 @@ const ArticleDetailPage = ({ article, newsArticles = [], onBack, onSelectArticle
                     </div>
                     <div style={{ padding: '20px' }}>
                       <div style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--color-red)', marginBottom: '6px' }}>
-                        ✍️ {item.author || 'Elgon News Desk'} • 📅 {item.date}
+                        {item.author || 'Elgon News Desk'} · {item.date}
                       </div>
                       <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--color-dark)', margin: '0 0 10px', lineHeight: '1.4' }}>
                         {item.title}

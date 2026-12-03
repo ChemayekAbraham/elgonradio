@@ -5,3 +5,4 @@ music/*.wav
 music/*.ogg
 jingles/*.mp3
 jingles/*.wav
+icecast/icecast.xml

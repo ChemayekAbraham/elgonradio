@@ -3,7 +3,17 @@ const cors = require('cors');
 const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
+const crypto = require('crypto');
 require('dotenv').config();
+const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
+const { rateLimit } = require('express-rate-limit');
+const {
+  IS_PROD, issueSession, clearSession, readSession, hashPassword, verifyPassword,
+  burnPasswordCheck, validatePasswordStrength, generateMfaCode, sendMfaCode,
+  cleanStr, isEmail, isHttpUrl, isSafeLink, isSafeMediaRef, sanitizeArticleHtml,
+  uploadTypeFor, verifyUploadedFile,
+} = require('./security');
 
 const db = require('./db');
 
@@ -18,90 +28,176 @@ const fallbackEvents = require('./data/events');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
-app.use(express.json());
+// ── Core security middleware ──────────────────────────────────
+// Set TRUST_PROXY (e.g. "1") when running behind a reverse proxy / load balancer
+// so rate limiting sees real client IPs.
+if (process.env.TRUST_PROXY) {
+  const tp = process.env.TRUST_PROXY;
+  app.set('trust proxy', /^\d+$/.test(tp) ? parseInt(tp, 10) : tp);
+}
+app.disable('x-powered-by');
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
 
-// ── Photo upload config (saves directly to frontend/public/) ──
+// Only the station's own sites may call the API from a browser.
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS ||
+  'http://localhost:3000,http://staff.localhost:3000,http://admin.localhost:3000')
+  .split(',').map(o => o.trim()).filter(Boolean);
+app.use(cors({
+  origin: (origin, cb) => cb(null, !origin || ALLOWED_ORIGINS.includes(origin)),
+  credentials: true,
+}));
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+
+// ── Rate limits ───────────────────────────────────────────────
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { success: false, error: 'Too many attempts. Please wait 15 minutes and try again.' } });
+const formLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { success: false, error: 'Too many submissions. Please try again later.' } });
+const uploadLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { success: false, error: 'Too many uploads. Please slow down.' } });
+
+// ── Staff accounts (DB with in-memory fallback) ───────────────
+// No built-in accounts. The first admin is created from ADMIN_EMAIL / ADMIN_PASSWORD
+// (see bootstrapAdmin below); everyone else registers and must be approved by an admin.
+const inMemoryStaffAccounts = [];
+
+const publicStaff = (u) => ({
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  role: u.role,
+  accessLevel: u.access_level || 'staff',
+  status: u.status,
+  created_at: u.created_at,
+});
+
+async function findStaffByEmail(email) {
+  if (db.isDbConnected()) {
+    try {
+      const r = await db.query('SELECT * FROM staff_accounts WHERE email = $1', [email]);
+      if (r.rows.length) return r.rows[0];
+      return null;
+    } catch (err) {
+      console.error('DB error finding staff by email:', err.message);
+    }
+  }
+  return inMemoryStaffAccounts.find(s => s.email === email) || null;
+}
+
+async function findStaffById(id) {
+  if (db.isDbConnected()) {
+    try {
+      const r = await db.query('SELECT * FROM staff_accounts WHERE id = $1', [id]);
+      if (r.rows.length) return r.rows[0];
+      return null;
+    } catch (err) {
+      console.error('DB error finding staff by id:', err.message);
+    }
+  }
+  return inMemoryStaffAccounts.find(s => String(s.id) === String(id)) || null;
+}
+
+async function updateStaffPassword(user, hash) {
+  if (db.isDbConnected()) {
+    try {
+      await db.query('UPDATE staff_accounts SET password = $1 WHERE id = $2', [hash, user.id]);
+      return;
+    } catch (err) {
+      console.error('DB error updating password hash:', err.message);
+    }
+  }
+  const mem = inMemoryStaffAccounts.find(s => String(s.id) === String(user.id));
+  if (mem) mem.password = hash;
+}
+
+// ── Auth middleware ───────────────────────────────────────────
+// Re-checks the account on every request so suspensions take effect immediately.
+async function requireStaff(req, res, next) {
+  const session = readSession(req);
+  if (!session) return res.status(401).json({ success: false, error: 'Please sign in to continue.' });
+  const user = await findStaffById(session.sub);
+  if (!user || user.email !== session.email || user.status !== 'approved') {
+    clearSession(res);
+    return res.status(401).json({ success: false, error: 'Your session is no longer valid. Please sign in again.' });
+  }
+  req.user = publicStaff(user);
+  next();
+}
+
+function requireAdmin(req, res, next) {
+  requireStaff(req, res, () => {
+    if (req.user.accessLevel !== 'admin') {
+      return res.status(403).json({ success: false, error: 'Station admin access is required for this action.' });
+    }
+    next();
+  });
+}
+
+// ── Uploads ───────────────────────────────────────────────────
+// Files are saved into frontend/public/. Only verified images (and, for the article
+// editor, audio/video) are accepted, with a server-chosen extension.
 const PUBLIC_DIR = path.join(__dirname, '..', 'frontend', 'public');
-const photoStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, PUBLIC_DIR),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-    const name = `presenter-${Date.now()}${ext}`;
-    cb(null, name);
-  },
-});
-const uploadPhoto = multer({
-  storage: photoStorage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
-  fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) cb(null, true);
-    else cb(new Error('Only image files are allowed'));
-  },
-});
 
-// POST /api/upload/photo — upload a presenter photo
-app.post('/api/upload/photo', uploadPhoto.single('photo'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-  const url = `/${req.file.filename}`;
-  res.json({ success: true, filename: req.file.filename, url: url, location: url });
-});
+function makeUploader(prefix, allowMedia, maxBytes) {
+  return multer({
+    storage: multer.diskStorage({
+      destination: (req, file, cb) => cb(null, PUBLIC_DIR),
+      filename: (req, file, cb) => {
+        const t = uploadTypeFor(file.mimetype, allowMedia);
+        cb(null, `${prefix}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}${t.ext}`);
+      },
+    }),
+    limits: { fileSize: maxBytes, files: 2, fields: 10 },
+    fileFilter: (req, file, cb) => {
+      if (uploadTypeFor(file.mimetype, allowMedia)) cb(null, true);
+      else cb(new UploadTypeError(allowMedia
+        ? 'Only JPG, PNG, GIF, WEBP images or MP4, WEBM, MP3, OGG, WAV media are allowed.'
+        : 'Only JPG, PNG, GIF or WEBP images are allowed.'));
+    },
+  });
+}
+class UploadTypeError extends Error {}
 
-// Media storage & upload endpoint for Rich Article Editor
-const mediaStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, path.join(__dirname, '../frontend/public'));
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname) || '.jpg';
-    const name = `media-${Date.now()}${ext}`;
-    cb(null, name);
-  },
-});
-const uploadMedia = multer({
-  storage: mediaStorage,
-  limits: { fileSize: 50 * 1024 * 1024 } // 50 MB max
-});
+const uploadPhoto = makeUploader('presenter', false, 10 * 1024 * 1024);
+const uploadMedia = makeUploader('media', true, 50 * 1024 * 1024);
 
-app.post('/api/upload/media', uploadMedia.any(), (req, res) => {
-  const file = (req.files && req.files[0]) || req.file;
-  if (!file) return res.status(400).json({ error: 'No file uploaded' });
-  const fileUrl = `/${file.filename}`;
-  res.json({ success: true, location: fileUrl, url: fileUrl, filename: file.filename });
-});
+function handleUpload(uploader) {
+  return (req, res) => {
+    uploader.any()(req, res, (err) => {
+      if (err) {
+        (req.files || []).forEach(f => { try { fs.unlinkSync(f.path); } catch { /* ignore */ } });
+        const msg = err instanceof UploadTypeError || err instanceof multer.MulterError ? err.message : 'Upload failed.';
+        return res.status(400).json({ success: false, error: msg });
+      }
+      const files = req.files || [];
+      // The editor sends the same file under two field names; keep the first, discard the rest.
+      const [file, ...extra] = files;
+      extra.forEach(f => { try { fs.unlinkSync(f.path); } catch { /* ignore */ } });
+      if (!file) return res.status(400).json({ success: false, error: 'No file uploaded' });
+      if (!verifyUploadedFile(file)) {
+        return res.status(400).json({ success: false, error: 'The file content does not match its type.' });
+      }
+      const url = `/${file.filename}`;
+      res.json({ success: true, filename: file.filename, url, location: url });
+    });
+  };
+}
 
+// POST /api/upload/photo — presenter photos (images only)
+app.post('/api/upload/photo', uploadLimiter, requireStaff, handleUpload(uploadPhoto));
+// POST /api/upload/media — rich article editor (images, audio, video)
+app.post('/api/upload/media', uploadLimiter, requireStaff, handleUpload(uploadMedia));
 
 // In-memory fallback arrays for submissions when DB is offline
 const inMemoryFeedback = [];
 const inMemoryContact = [];
 const inMemorySubmissions = [];
 const inMemorySubscribers = [];
-const inMemoryStaffAccounts = [
-  {
-    id: 1,
-    name: "DJ Shirley Beats",
-    email: "shirley@elgonradio.ug",
-    password: "password123",
-    role: "Station Manager & Lead Producer",
-    status: "approved",
-    created_at: new Date().toISOString()
-  },
-  {
-    id: 2,
-    name: "Barashaki Roger's",
-    email: "rogers@elgonradio.ug",
-    password: "password123",
-    role: "Presenter, Elgon Breakfast Show",
-    status: "approved",
-    created_at: new Date().toISOString()
-  }
-];
 
-// In-memory MFA code store: email -> { code, expiresAt }
+// In-memory MFA code store: email -> { code, expiresAt, attempts }
 const mfaStore = new Map();
-
-// Static asset serving for images
-app.use('/assets', express.static(path.join(__dirname, '../')));
+const MFA_MAX_ATTEMPTS = 5;
 
 // API Routes
 app.get('/api/station-info', (req, res) => {
@@ -110,13 +206,6 @@ app.get('/api/station-info', (req, res) => {
     tagline: "We Inform To Inspire",
     frequencies: ["95.4 FM"],
     streamUrl: "http://stream.elgonradio.ug:8000/stream",
-    database: {
-      connected: db.isDbConnected(),
-      connectionString: process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/elgon_radio",
-      host: process.env.PGHOST || "localhost",
-      port: process.env.PGPORT || 5432,
-      name: process.env.PGDATABASE || "elgon_radio"
-    },
     contact: {
       address: "Kapchorwa Town, P.O. Box 123, Kapchorwa, Uganda",
       phone: "+256 123 456 789",
@@ -219,10 +308,15 @@ app.get('/api/testimonials', async (req, res) => {
   res.json([...fallbackTestimonials, ...inMemoryFeedback]);
 });
 
-app.post('/api/feedback', async (req, res) => {
-  const { name, email, message } = req.body;
+app.post('/api/feedback', formLimiter, async (req, res) => {
+  const name = cleanStr(req.body.name, 100);
+  const email = cleanStr(req.body.email, 254).toLowerCase();
+  const message = cleanStr(req.body.message, 2000);
   if (!name || !email || !message) {
     return res.status(400).json({ success: false, error: 'Name, email, and message are required.' });
+  }
+  if (!isEmail(email)) {
+    return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
   }
 
   if (db.isDbConnected()) {
@@ -249,10 +343,15 @@ app.post('/api/feedback', async (req, res) => {
   res.json({ success: true, message: 'Thank you for your feedback!', data: newFeedback });
 });
 
-app.post('/api/contact', async (req, res) => {
-  const { name, email, message } = req.body;
+app.post('/api/contact', formLimiter, async (req, res) => {
+  const name = cleanStr(req.body.name, 100);
+  const email = cleanStr(req.body.email, 254).toLowerCase();
+  const message = cleanStr(req.body.message, 5000);
   if (!name || !email || !message) {
     return res.status(400).json({ success: false, error: 'Name, email, and message are required.' });
+  }
+  if (!isEmail(email)) {
+    return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
   }
 
   if (db.isDbConnected()) {
@@ -283,10 +382,26 @@ app.get('/api/events', async (req, res) => {
   res.json(fallbackEvents);
 });
 
-app.post('/api/music-submission', async (req, res) => {
-  const { artistName, songTitle, genre, songUrl, phone, email, socialHandle, bio } = req.body;
+app.post('/api/music-submission', formLimiter, async (req, res) => {
+  const artistName = cleanStr(req.body.artistName, 120);
+  const songTitle = cleanStr(req.body.songTitle, 200);
+  const genre = cleanStr(req.body.genre, 60);
+  const songUrl = cleanStr(req.body.songUrl, 2000);
+  const phone = cleanStr(req.body.phone, 30);
+  const email = cleanStr(req.body.email, 254).toLowerCase();
+  const socialHandle = cleanStr(req.body.socialHandle, 120);
+  const bio = cleanStr(req.body.bio, 2000);
   if (!artistName || !songTitle || !songUrl || !email) {
     return res.status(400).json({ success: false, error: 'Artist name, song title, song link, and email are required.' });
+  }
+  if (!isEmail(email)) {
+    return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
+  }
+  if (!isHttpUrl(songUrl)) {
+    return res.status(400).json({ success: false, error: 'The song link must start with http:// or https://' });
+  }
+  if (phone && !/^[+\d\s()-]{6,30}$/.test(phone)) {
+    return res.status(400).json({ success: false, error: 'Please enter a valid phone number.' });
   }
 
   if (db.isDbConnected()) {
@@ -305,7 +420,7 @@ app.post('/api/music-submission', async (req, res) => {
   res.json({ success: true, message: 'Track submitted successfully! Our Music Director will review it soon.' });
 });
 
-app.get('/api/music-submissions', async (req, res) => {
+app.get('/api/music-submissions', requireAdmin, async (req, res) => {
   if (db.isDbConnected()) {
     try {
       const result = await db.query('SELECT * FROM music_submissions ORDER BY id DESC');
@@ -317,10 +432,10 @@ app.get('/api/music-submissions', async (req, res) => {
   res.json(inMemorySubmissions);
 });
 
-app.post('/api/subscribe', async (req, res) => {
-  const { email } = req.body;
-  if (!email) {
-    return res.status(400).json({ success: false, error: 'Email is required.' });
+app.post('/api/subscribe', formLimiter, async (req, res) => {
+  const email = cleanStr(req.body.email, 254).toLowerCase();
+  if (!isEmail(email)) {
+    return res.status(400).json({ success: false, error: 'A valid email is required.' });
   }
 
   if (db.isDbConnected()) {
@@ -332,7 +447,7 @@ app.post('/api/subscribe', async (req, res) => {
     }
   }
 
-  if (!inMemorySubscribers.includes(email)) {
+  if (!inMemorySubscribers.includes(email) && inMemorySubscribers.length < 10000) {
     inMemorySubscribers.push(email);
   }
   res.json({ success: true, message: 'Welcome to the Hype-Mail VIP club!' });
@@ -340,188 +455,182 @@ app.post('/api/subscribe', async (req, res) => {
 
 // --- Staff Auth & Verification Endpoints ---
 
-// Staff Account Registration (Starts as 'pending')
-app.post('/api/auth/register-staff', async (req, res) => {
-  const { name, email, password, role } = req.body;
+// Staff Account Registration (starts as 'pending' with 'staff' access; an admin must approve)
+app.post('/api/auth/register-staff', authLimiter, async (req, res) => {
+  const name = cleanStr(req.body.name, 100);
+  const email = cleanStr(req.body.email, 254).toLowerCase();
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+  const role = cleanStr(req.body.role, 100) || 'Presenter';
   if (!name || !email || !password) {
     return res.status(400).json({ success: false, error: 'Name, email, and password are required.' });
   }
+  if (!isEmail(email)) {
+    return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
+  }
+  const pwError = validatePasswordStrength(password);
+  if (pwError) return res.status(400).json({ success: false, error: pwError });
 
-  const normalizedEmail = email.trim().toLowerCase();
+  const okMessage = 'Registration submitted! Your account is pending approval by the station admin.';
+  if (await findStaffByEmail(email)) {
+    // Same response as success so the endpoint can't be used to discover staff emails.
+    return res.json({ success: true, message: okMessage });
+  }
+  const hash = await hashPassword(password);
 
   if (db.isDbConnected()) {
     try {
-      const existing = await db.query('SELECT * FROM staff_accounts WHERE email = $1', [normalizedEmail]);
-      if (existing.rows.length > 0) {
-        return res.status(400).json({ success: false, error: 'An account with this email already exists.' });
-      }
-      const result = await db.query(
-        'INSERT INTO staff_accounts (name, email, password, role, status) VALUES ($1, $2, $3, $4, $5) RETURNING id, name, email, role, status',
-        [name, normalizedEmail, password, role || 'Presenter', 'pending']
+      await db.query(
+        "INSERT INTO staff_accounts (name, email, password, role, status, access_level) VALUES ($1, $2, $3, $4, 'pending', 'staff')",
+        [name, email, hash, role]
       );
-      return res.json({
-        success: true,
-        message: 'Registration submitted! Your account is pending email verification by the station admin.',
-        user: result.rows[0]
-      });
+      return res.json({ success: true, message: okMessage });
     } catch (err) {
-      console.error("DB error registering staff:", err.message);
+      console.error('DB error registering staff:', err.message);
     }
   }
 
-  const existingMem = inMemoryStaffAccounts.find(s => s.email.toLowerCase() === normalizedEmail);
-  if (existingMem) {
-    return res.status(400).json({ success: false, error: 'An account with this email already exists.' });
-  }
-
-  const newStaff = {
-    id: Date.now(),
-    name,
-    email: normalizedEmail,
-    password,
-    role: role || 'Presenter',
-    status: 'pending',
-    created_at: new Date().toISOString()
-  };
-  inMemoryStaffAccounts.push(newStaff);
-  res.json({
-    success: true,
-    message: 'Registration submitted! Your account is pending email verification by the station admin.',
-    user: newStaff
+  inMemoryStaffAccounts.push({
+    id: Date.now(), name, email, password: hash, role,
+    status: 'pending', access_level: 'staff', created_at: new Date().toISOString(),
   });
+  res.json({ success: true, message: okMessage });
 });
 
-// Staff Account Login (Checks email, password, and status === 'approved')
-// STEP 1: Validate email + password → generate & return MFA code
-app.post('/api/auth/login-staff', async (req, res) => {
-  const { email, password } = req.body;
+// STEP 1: Validate email + password → send MFA code to the staff member's email
+app.post('/api/auth/login-staff', authLimiter, async (req, res) => {
+  const email = cleanStr(req.body.email, 254).toLowerCase();
+  const password = typeof req.body.password === 'string' ? req.body.password.slice(0, 200) : '';
   if (!email || !password) {
     return res.status(400).json({ success: false, error: 'Email and password are required.' });
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-  let user = null;
-
-  if (db.isDbConnected()) {
-    try {
-      const result = await db.query('SELECT * FROM staff_accounts WHERE email = $1', [normalizedEmail]);
-      if (result.rows.length > 0) user = result.rows[0];
-    } catch (err) {
-      console.error('DB error in login-staff:', err.message);
-    }
-  }
-
+  const user = await findStaffByEmail(email);
   if (!user) {
-    user = inMemoryStaffAccounts.find(s => s.email.toLowerCase() === normalizedEmail);
-  }
-
-  if (!user || user.password !== password) {
+    await burnPasswordCheck(password);
     return res.status(401).json({ success: false, error: 'Invalid email or password.' });
   }
+  const { ok, needsRehash } = await verifyPassword(password, user.password);
+  if (!ok) {
+    return res.status(401).json({ success: false, error: 'Invalid email or password.' });
+  }
+  if (needsRehash) await updateStaffPassword(user, await hashPassword(password));
 
-  // Password correct — generate 6-digit OTP (5-minute expiry)
-  const mfaCode = String(Math.floor(100000 + Math.random() * 900000));
-  mfaStore.set(normalizedEmail, { code: mfaCode, expiresAt: Date.now() + 5 * 60 * 1000 });
-  console.log(`[MFA] Code for ${normalizedEmail}: ${mfaCode}`);
+  const code = generateMfaCode();
+  mfaStore.set(email, { code, expiresAt: Date.now() + 5 * 60 * 1000, attempts: 0 });
+  try {
+    await sendMfaCode(email, code);
+  } catch (err) {
+    mfaStore.delete(email);
+    console.error('MFA delivery failed:', err.message);
+    return res.status(503).json({ success: false, error: 'Unable to send your security code right now. Please contact the station admin.' });
+  }
 
   return res.json({
     success: true,
     requiresMFA: true,
-    email: normalizedEmail,
-    mfaCode, // returned for demo display on frontend
-    message: `Security code generated for ${normalizedEmail}`
+    email,
+    message: 'A 6-digit security code has been sent to your staff email.'
   });
 });
 
-// STEP 2: Verify MFA code → role check → return user session
-app.post('/api/auth/mfa-verify', async (req, res) => {
-  const { email, code } = req.body;
+// STEP 2: Verify MFA code → status check → start session (httpOnly cookie)
+app.post('/api/auth/mfa-verify', authLimiter, async (req, res) => {
+  const email = cleanStr(req.body.email, 254).toLowerCase();
+  const code = cleanStr(req.body.code, 10);
   if (!email || !code) {
     return res.status(400).json({ success: false, error: 'Email and MFA code are required.' });
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-  const entry = mfaStore.get(normalizedEmail);
-
+  const entry = mfaStore.get(email);
   if (!entry) {
     return res.status(401).json({ success: false, error: 'No MFA session found. Please start login again.' });
   }
   if (Date.now() > entry.expiresAt) {
-    mfaStore.delete(normalizedEmail);
+    mfaStore.delete(email);
     return res.status(401).json({ success: false, error: 'Security code has expired. Please login again.' });
   }
-  if (entry.code !== code.trim()) {
+  const matches = code.length === entry.code.length &&
+    crypto.timingSafeEqual(Buffer.from(code), Buffer.from(entry.code));
+  if (!matches) {
+    entry.attempts += 1;
+    if (entry.attempts >= MFA_MAX_ATTEMPTS) {
+      mfaStore.delete(email);
+      return res.status(401).json({ success: false, error: 'Too many incorrect codes. Please login again.' });
+    }
     return res.status(401).json({ success: false, error: 'Invalid security code. Please check and try again.' });
   }
 
-  // Code verified — clear it
-  mfaStore.delete(normalizedEmail);
+  mfaStore.delete(email);
 
-  // Fetch user for role verification
-  let user = null;
-  if (db.isDbConnected()) {
-    try {
-      const result = await db.query('SELECT * FROM staff_accounts WHERE email = $1', [normalizedEmail]);
-      if (result.rows.length > 0) user = result.rows[0];
-    } catch (err) {
-      console.error('DB error in mfa-verify:', err.message);
-    }
-  }
+  const user = await findStaffByEmail(email);
   if (!user) {
-    user = inMemoryStaffAccounts.find(s => s.email.toLowerCase() === normalizedEmail);
+    return res.status(401).json({ success: false, error: 'Invalid email or password.' });
   }
-  if (!user) {
-    return res.status(404).json({ success: false, error: 'User account not found.' });
-  }
-
-  // Role verification
   if (user.status === 'pending') {
     return res.status(403).json({ success: false, error: 'Your account is pending approval by the station admin.' });
   }
   if (user.status === 'suspended') {
     return res.status(403).json({ success: false, error: 'Your account has been suspended by station management.' });
   }
-  if (user.status === 'rejected') {
+  if (user.status !== 'approved') {
     return res.status(403).json({ success: false, error: 'Your access request was rejected by the station admin.' });
   }
 
+  issueSession(res, user);
   return res.json({
     success: true,
     message: `Welcome back, ${user.name}! Access granted.`,
-    user: { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status }
+    user: publicStaff(user)
   });
 });
 
+// Current session (used by the portals to restore a login after page reload)
+app.get('/api/auth/me', requireStaff, (req, res) => {
+  res.json({ success: true, user: req.user });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  clearSession(res);
+  res.json({ success: true });
+});
+
 // Admin: Get all staff accounts for verification
-app.get('/api/admin/staff-accounts', async (req, res) => {
+app.get('/api/admin/staff-accounts', requireAdmin, async (req, res) => {
   if (db.isDbConnected()) {
     try {
-      const result = await db.query('SELECT id, name, email, role, status, created_at FROM staff_accounts ORDER BY id DESC');
-      return res.json(result.rows);
+      const result = await db.query('SELECT * FROM staff_accounts ORDER BY id DESC');
+      return res.json(result.rows.map(publicStaff));
     } catch (err) {
       console.error("DB error fetching staff accounts:", err.message);
     }
   }
-  res.json(inMemoryStaffAccounts);
+  res.json([...inMemoryStaffAccounts].reverse().map(publicStaff));
 });
 
 // Admin: Verify / Approve, Suspend, or Reject staff account
-app.put('/api/admin/verify-staff/:id', async (req, res) => {
+app.put('/api/admin/verify-staff/:id', requireAdmin, async (req, res) => {
   const { id } = req.params;
-  const { status } = req.body; // 'approved', 'suspended', 'rejected', 'pending'
+  const { status, accessLevel } = req.body; // status: 'approved' | 'suspended' | 'rejected' | 'pending'
   if (!status || !['approved', 'rejected', 'pending', 'suspended'].includes(status)) {
     return res.status(400).json({ success: false, error: 'Valid status is required.' });
+  }
+  if (accessLevel !== undefined && !['staff', 'admin'].includes(accessLevel)) {
+    return res.status(400).json({ success: false, error: 'Access level must be "staff" or "admin".' });
+  }
+  if (String(id) === String(req.user.id) && (status !== 'approved' || accessLevel === 'staff')) {
+    return res.status(400).json({ success: false, error: 'You cannot suspend or demote your own account.' });
   }
 
   if (db.isDbConnected()) {
     try {
       const result = await db.query(
-        'UPDATE staff_accounts SET status = $1 WHERE id = $2 RETURNING id, name, email, role, status',
-        [status, id]
+        'UPDATE staff_accounts SET status = $1, access_level = COALESCE($2, access_level) WHERE id = $3 RETURNING *',
+        [status, accessLevel || null, id]
       );
       if (result.rows.length > 0) {
-        return res.json({ success: true, message: `Staff account status updated to ${status}.`, user: result.rows[0] });
+        return res.json({ success: true, message: `Staff account status updated to ${status}.`, user: publicStaff(result.rows[0]) });
       }
+      return res.status(404).json({ success: false, error: 'Staff account not found.' });
     } catch (err) {
       console.error("DB error verifying staff:", err.message);
     }
@@ -530,7 +639,8 @@ app.put('/api/admin/verify-staff/:id', async (req, res) => {
   const staff = inMemoryStaffAccounts.find(s => String(s.id) === String(id));
   if (staff) {
     staff.status = status;
-    return res.json({ success: true, message: `Staff account status updated to ${status}.`, user: staff });
+    if (accessLevel) staff.access_level = accessLevel;
+    return res.json({ success: true, message: `Staff account status updated to ${status}.`, user: publicStaff(staff) });
   }
   res.status(404).json({ success: false, error: 'Staff account not found.' });
 });
@@ -573,7 +683,7 @@ app.get('/api/station-profile', (req, res) => {
 });
 
 // Manager Command Center Summary Metrics
-app.get('/api/admin/manager-summary', async (req, res) => {
+app.get('/api/admin/manager-summary', requireAdmin, async (req, res) => {
   let pendingStaffCount = inMemoryStaffAccounts.filter(s => s.status === 'pending').length;
   let musicSubmissionCount = inMemorySubmissions.length;
   let contactMessageCount = inMemoryContact.length;
@@ -604,7 +714,7 @@ app.get('/api/admin/manager-summary', async (req, res) => {
 });
 
 // Get Contact Messages for Manager Inbox
-app.get('/api/admin/contact-messages', async (req, res) => {
+app.get('/api/admin/contact-messages', requireAdmin, async (req, res) => {
   if (db.isDbConnected()) {
     try {
       const result = await db.query('SELECT * FROM contact_messages ORDER BY id DESC');
@@ -617,7 +727,7 @@ app.get('/api/admin/contact-messages', async (req, res) => {
 });
 
 // Delete / Archive Contact Message
-app.delete('/api/admin/contact-messages/:id', async (req, res) => {
+app.delete('/api/admin/contact-messages/:id', requireAdmin, async (req, res) => {
   const { id } = req.params;
   if (db.isDbConnected()) {
     try {
@@ -635,10 +745,24 @@ app.delete('/api/admin/contact-messages/:id', async (req, res) => {
 // --- Studio Admin CRUD Endpoints ---
 
 // Create News Article
-app.post('/api/news', async (req, res) => {
-  const { title, summary, details, image, date, author } = req.body;
+function readNewsBody(body) {
+  return {
+    title: cleanStr(body.title, 300),
+    summary: cleanStr(body.summary, 2000),
+    details: body.details ? sanitizeArticleHtml(String(body.details).slice(0, 500000)) : '',
+    image: cleanStr(body.image, 2000),
+    date: cleanStr(body.date, 50),
+    author: cleanStr(body.author, 120),
+  };
+}
+
+app.post('/api/news', requireStaff, async (req, res) => {
+  const { title, summary, details, image, date, author } = readNewsBody(req.body);
   if (!title || !summary) {
     return res.status(400).json({ success: false, error: 'Title and summary are required.' });
+  }
+  if (!isSafeMediaRef(image)) {
+    return res.status(400).json({ success: false, error: 'Invalid image reference.' });
   }
   const newsId = 'news-' + Date.now();
   const pubDate = date || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -663,7 +787,7 @@ app.post('/api/news', async (req, res) => {
 });
 
 // Delete News Article
-app.delete('/api/news/:id', async (req, res) => {
+app.delete('/api/news/:id', requireStaff, async (req, res) => {
   const { id } = req.params;
   if (db.isDbConnected()) {
     try {
@@ -679,12 +803,19 @@ app.delete('/api/news/:id', async (req, res) => {
 });
 
 // Create DJ Mix
-app.post('/api/mixes', async (req, res) => {
-  const { djName, djId, mixTitle, image, file } = req.body;
+app.post('/api/mixes', requireStaff, async (req, res) => {
+  const djName = cleanStr(req.body.djName, 120);
+  const djId = cleanStr(req.body.djId, 120);
+  const mixTitle = cleanStr(req.body.mixTitle, 200);
+  const image = cleanStr(req.body.image, 2000);
+  const file = cleanStr(req.body.file, 2000);
   if (!djName || !mixTitle) {
     return res.status(400).json({ success: false, error: 'DJ name and mix title are required.' });
   }
-  const computedDjId = djId || djName.toLowerCase().replace(/[^a-z0-0]/g, '');
+  if (!isSafeMediaRef(image) || !isSafeMediaRef(file)) {
+    return res.status(400).json({ success: false, error: 'Invalid image or audio reference.' });
+  }
+  const computedDjId = (djId || djName).toLowerCase().replace(/[^a-z0-9]/g, '');
   const imgUrl = image || '1739961603277.jpg';
   const fileUrl = file || 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
 
@@ -710,10 +841,16 @@ app.post('/api/mixes', async (req, res) => {
 });
 
 // Create / Add Programme
-app.post('/api/programmes', async (req, res) => {
+app.post('/api/programmes', requireStaff, async (req, res) => {
   const { title, host, time, summary, category, image, details } = req.body;
   if (!title || !time) {
     return res.status(400).json({ success: false, error: 'Title and time slot are required.' });
+  }
+  if (image && !isSafeMediaRef(image)) {
+    return res.status(400).json({ success: false, error: 'Invalid image reference.' });
+  }
+  if (category && !['daily', 'news', 'special'].includes(category)) {
+    return res.status(400).json({ success: false, error: 'Invalid programme category.' });
   }
   const progId = 'prog-' + Date.now();
   const progCat = category || 'daily';
@@ -740,10 +877,13 @@ app.post('/api/programmes', async (req, res) => {
 });
 
 // Create / Add Team Presenter Profile
-app.post('/api/team', async (req, res) => {
+app.post('/api/team', requireStaff, async (req, res) => {
   const { name, role, bio, image } = req.body;
   if (!name || !role) {
     return res.status(400).json({ success: false, error: 'Name and role are required.' });
+  }
+  if (image && !isSafeMediaRef(image)) {
+    return res.status(400).json({ success: false, error: 'Invalid image reference.' });
   }
   const imgUrl = image || '1739961603277.jpg';
 
@@ -765,19 +905,22 @@ app.post('/api/team', async (req, res) => {
 });
 
 // Update News Article
-app.put('/api/news/:id', async (req, res) => {
+app.put('/api/news/:id', requireStaff, async (req, res) => {
   const { id } = req.params;
-  const { title, summary, details, image, date, author } = req.body;
+  const { title, summary, details, image, date, author } = readNewsBody(req.body);
   if (!title || !summary) {
     return res.status(400).json({ success: false, error: 'Title and summary are required.' });
+  }
+  if (!isSafeMediaRef(image)) {
+    return res.status(400).json({ success: false, error: 'Invalid image reference.' });
   }
   const storyAuthor = author || 'Elgon News Desk';
 
   if (db.isDbConnected()) {
     try {
       const result = await db.query(
-        'UPDATE news SET title = $1, published_date = $2, image_url = $3, summary = $4, details = $5, author = $6 WHERE id = $7 RETURNING id, title, author, published_date AS date, image_url AS image, summary, details',
-        [title, date, image, summary, details || summary, storyAuthor, id]
+        'UPDATE news SET title = $1, published_date = COALESCE($2, published_date), image_url = COALESCE($3, image_url), summary = $4, details = $5, author = $6 WHERE id = $7 RETURNING id, title, author, published_date AS date, image_url AS image, summary, details',
+        [title, date || null, image || null, summary, details || summary, storyAuthor, id]
       );
       if (result.rows.length > 0) {
         return res.json({ success: true, message: 'News bulletin updated!', data: result.rows[0] });
@@ -801,11 +944,17 @@ app.put('/api/news/:id', async (req, res) => {
 });
 
 // Update Programme
-app.put('/api/programmes/:id', async (req, res) => {
+app.put('/api/programmes/:id', requireStaff, async (req, res) => {
   const { id } = req.params;
   const { title, host, time, summary, category, image, details } = req.body;
   if (!title || !time) {
     return res.status(400).json({ success: false, error: 'Title and time slot are required.' });
+  }
+  if (image && !isSafeMediaRef(image)) {
+    return res.status(400).json({ success: false, error: 'Invalid image reference.' });
+  }
+  if (category && !['daily', 'news', 'special'].includes(category)) {
+    return res.status(400).json({ success: false, error: 'Invalid programme category.' });
   }
 
   if (db.isDbConnected()) {
@@ -837,7 +986,7 @@ app.put('/api/programmes/:id', async (req, res) => {
 });
 
 // Delete Programme
-app.delete('/api/programmes/:id', async (req, res) => {
+app.delete('/api/programmes/:id', requireStaff, async (req, res) => {
   const { id } = req.params;
   if (db.isDbConnected()) {
     try {
@@ -856,11 +1005,14 @@ app.delete('/api/programmes/:id', async (req, res) => {
 });
 
 // Update Team Presenter
-app.put('/api/team/:id', async (req, res) => {
+app.put('/api/team/:id', requireStaff, async (req, res) => {
   const { id } = req.params;
   const { name, role, bio, image } = req.body;
   if (!name || !role) {
     return res.status(400).json({ success: false, error: 'Name and role are required.' });
+  }
+  if (image && !isSafeMediaRef(image)) {
+    return res.status(400).json({ success: false, error: 'Invalid image reference.' });
   }
 
   if (db.isDbConnected()) {
@@ -889,7 +1041,7 @@ app.put('/api/team/:id', async (req, res) => {
 });
 
 // Delete Team Presenter
-app.delete('/api/team/:id', async (req, res) => {
+app.delete('/api/team/:id', requireStaff, async (req, res) => {
   const { id } = req.params;
   if (db.isDbConnected()) {
     try {
@@ -1102,21 +1254,75 @@ app.get('/api/cms/settings', (req, res) => {
 });
 
 // PUT CMS Settings
-app.put('/api/cms/settings', (req, res) => {
-  const { hero, live, branding, seo, pages, sectionOrder, staffName } = req.body;
-  if (hero) cmsSettings.hero = { ...cmsSettings.hero, ...hero };
-  if (live) cmsSettings.live = { ...cmsSettings.live, ...live };
-  if (branding) cmsSettings.branding = { ...cmsSettings.branding, ...branding };
-  if (seo) cmsSettings.seo = { ...cmsSettings.seo, ...seo };
-  if (pages) cmsSettings.pages = pages;
-  if (sectionOrder) cmsSettings.sectionOrder = sectionOrder;
-  
-  cmsSettings.lastUpdated = new Date().toISOString();
+// Copies only known string fields; any key ending in Link/Url/Image must be a safe link.
+function mergeCmsSection(current, incoming) {
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return { value: current };
+  const next = { ...current };
+  for (const key of Object.keys(current)) {
+    if (!(key in incoming)) continue;
+    const v = incoming[key];
+    if (typeof v !== 'string') return { error: `Field "${key}" must be text.` };
+    const clean = v.trim().slice(0, 1000);
+    if (/(Link|Url|Image)$/.test(key) || key === 'image') {
+      const ok = /Link$/.test(key) ? isSafeLink(clean) : isSafeMediaRef(clean);
+      if (!ok) return { error: `Field "${key}" is not a valid link.` };
+    }
+    next[key] = clean;
+  }
+  return { value: next };
+}
 
-  // Record audit activity log
+function cleanPages(pages) {
+  if (!Array.isArray(pages) || pages.length > 50) return null;
+  const out = [];
+  for (const p of pages) {
+    if (!p || typeof p !== 'object') return null;
+    const page = {
+      id: cleanStr(p.id, 50), title: cleanStr(p.title, 200), path: cleanStr(p.path, 200),
+      status: cleanStr(p.status, 30), seoTitle: cleanStr(p.seoTitle, 200), seoDesc: cleanStr(p.seoDesc, 500),
+    };
+    if (!isSafeLink(page.path)) return null;
+    out.push(page);
+  }
+  return out;
+}
+
+function cleanSectionOrder(list) {
+  if (!Array.isArray(list) || list.length > 50) return null;
+  return list.map(sct => ({
+    id: cleanStr(sct && sct.id, 50),
+    name: cleanStr(sct && sct.name, 120),
+    enabled: Boolean(sct && sct.enabled),
+  }));
+}
+
+// PUT CMS Settings
+app.put('/api/cms/settings', requireStaff, (req, res) => {
+  const { hero, live, branding, seo, pages, sectionOrder } = req.body;
+  const next = { ...cmsSettings };
+  for (const [name, incoming] of [['hero', hero], ['live', live], ['branding', branding], ['seo', seo]]) {
+    if (incoming === undefined) continue;
+    const { value, error } = mergeCmsSection(cmsSettings[name], incoming);
+    if (error) return res.status(400).json({ success: false, error });
+    next[name] = value;
+  }
+  if (pages !== undefined) {
+    const cleaned = cleanPages(pages);
+    if (!cleaned) return res.status(400).json({ success: false, error: 'Invalid pages list.' });
+    next.pages = cleaned;
+  }
+  if (sectionOrder !== undefined) {
+    const cleaned = cleanSectionOrder(sectionOrder);
+    if (!cleaned) return res.status(400).json({ success: false, error: 'Invalid section order.' });
+    next.sectionOrder = cleaned;
+  }
+  next.lastUpdated = new Date().toISOString();
+  cmsSettings = next;
+
+  // Audit log records the signed-in staff member, not a name supplied by the client.
   cmsActivityLog.unshift({
     id: 'act-' + Date.now(),
-    staffName: staffName || 'Staff Member',
+    staffName: req.user.name,
     action: 'Updated Website CMS Settings',
     details: 'Modified homepage, branding, or SEO configurations',
     timestamp: new Date().toISOString()
@@ -1130,46 +1336,75 @@ app.get('/api/cms/announcements', (req, res) => {
   res.json(cmsAnnouncements);
 });
 
-app.post('/api/cms/announcements', (req, res) => {
-  const { title, message, image, active, priority, staffName } = req.body;
-  if (!title || !message) {
+const ANN_PRIORITIES = ['low', 'normal', 'high', 'urgent'];
+const DATE_RE = /^(\d{4}-\d{2}-\d{2})?$/;
+
+// Validates announcement fields; only provided fields are returned.
+function readAnnouncement(body) {
+  const out = {};
+  if ('title' in body) out.title = cleanStr(body.title, 200);
+  if ('message' in body) out.message = cleanStr(body.message, 2000);
+  if ('image' in body) {
+    out.image = cleanStr(body.image, 2000);
+    if (!isSafeMediaRef(out.image)) return { error: 'Invalid image reference.' };
+  }
+  if ('active' in body) out.active = Boolean(body.active);
+  if ('priority' in body) {
+    out.priority = cleanStr(body.priority, 20);
+    if (!ANN_PRIORITIES.includes(out.priority)) return { error: 'Invalid priority.' };
+  }
+  for (const k of ['startDate', 'endDate']) {
+    if (k in body) {
+      out[k] = cleanStr(body[k], 10);
+      if (!DATE_RE.test(out[k])) return { error: `Invalid ${k}.` };
+    }
+  }
+  return { value: out };
+}
+
+app.post('/api/cms/announcements', requireStaff, (req, res) => {
+  const { value, error } = readAnnouncement(req.body);
+  if (error) return res.status(400).json({ success: false, error });
+  if (!value.title || !value.message) {
     return res.status(400).json({ success: false, error: 'Title and message are required.' });
   }
   const newAnn = {
     id: 'ann-' + Date.now(),
-    title,
-    message,
-    image: image || 'news-expanded-broadcasting.jpg',
-    startDate: new Date().toISOString().split('T')[0],
-    endDate: '',
-    active: active !== undefined ? active : true,
-    priority: priority || 'normal'
+    title: value.title,
+    message: value.message,
+    image: value.image || 'news-expanded-broadcasting.jpg',
+    startDate: value.startDate || new Date().toISOString().split('T')[0],
+    endDate: value.endDate || '',
+    active: value.active !== undefined ? value.active : true,
+    priority: value.priority || 'normal'
   };
   cmsAnnouncements.unshift(newAnn);
 
   cmsActivityLog.unshift({
     id: 'act-' + Date.now(),
-    staffName: staffName || 'Staff Member',
+    staffName: req.user.name,
     action: 'Created Announcement',
-    details: `Created banner: "${title}"`,
+    details: `Created banner: "${value.title}"`,
     timestamp: new Date().toISOString()
   });
 
   res.json({ success: true, message: 'Announcement created!', data: newAnn });
 });
 
-app.put('/api/cms/announcements/:id', (req, res) => {
+app.put('/api/cms/announcements/:id', requireStaff, (req, res) => {
   const { id } = req.params;
   const ann = cmsAnnouncements.find(a => a.id === id);
-  if (ann) {
-    Object.assign(ann, req.body);
-    res.json({ success: true, message: 'Announcement updated!', data: ann });
-  } else {
-    res.status(404).json({ success: false, error: 'Announcement not found.' });
+  if (!ann) return res.status(404).json({ success: false, error: 'Announcement not found.' });
+  const { value, error } = readAnnouncement(req.body);
+  if (error) return res.status(400).json({ success: false, error });
+  if (value.title === '' || value.message === '') {
+    return res.status(400).json({ success: false, error: 'Title and message cannot be empty.' });
   }
+  Object.assign(ann, value);
+  res.json({ success: true, message: 'Announcement updated!', data: ann });
 });
 
-app.delete('/api/cms/announcements/:id', (req, res) => {
+app.delete('/api/cms/announcements/:id', requireStaff, (req, res) => {
   const { id } = req.params;
   const idx = cmsAnnouncements.findIndex(a => a.id === id);
   if (idx !== -1) cmsAnnouncements.splice(idx, 1);
@@ -1177,11 +1412,11 @@ app.delete('/api/cms/announcements/:id', (req, res) => {
 });
 
 // Media Library
-app.get('/api/cms/media', (req, res) => {
+app.get('/api/cms/media', requireStaff, (req, res) => {
   res.json(cmsMediaLibrary);
 });
 
-app.delete('/api/cms/media/:id', (req, res) => {
+app.delete('/api/cms/media/:id', requireStaff, (req, res) => {
   const { id } = req.params;
   const idx = cmsMediaLibrary.findIndex(m => m.id === id);
   if (idx !== -1) cmsMediaLibrary.splice(idx, 1);
@@ -1189,14 +1424,17 @@ app.delete('/api/cms/media/:id', (req, res) => {
 });
 
 // Activity Log
-app.get('/api/cms/activity-log', (req, res) => {
+app.get('/api/cms/activity-log', requireStaff, (req, res) => {
   res.json(cmsActivityLog);
 });
 
 // Testimonials / Listener Messages Approval Endpoint
-app.put('/api/testimonials/:id/status', async (req, res) => {
+app.put('/api/testimonials/:id/status', requireStaff, async (req, res) => {
   const { id } = req.params;
   const { status, featured } = req.body; // 'approved', 'rejected', 'pending'
+  if (!['approved', 'rejected', 'pending'].includes(status)) {
+    return res.status(400).json({ success: false, error: 'Valid status is required.' });
+  }
 
   if (db.isDbConnected()) {
     try {
@@ -1220,7 +1458,62 @@ app.put('/api/testimonials/:id/status', async (req, res) => {
   res.json({ success: true, message: `Listener message status updated to ${status}.` });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+// Unknown API routes
+app.use('/api', (req, res) => res.status(404).json({ success: false, error: 'Not found.' }));
+
+// Generic error handler — never leak stack traces to clients.
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ success: false, error: 'Request is too large.' });
+  }
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ success: false, error: 'Malformed JSON.' });
+  }
+  console.error('Unhandled error:', err);
+  res.status(500).json({ success: false, error: 'Internal server error.' });
 });
+
+// Creates the first station admin from ADMIN_EMAIL / ADMIN_PASSWORD if that account doesn't exist yet.
+async function bootstrapAdmin() {
+  const email = cleanStr(process.env.ADMIN_EMAIL, 254).toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || '';
+  if (!email) {
+    console.warn('⚠️  ADMIN_EMAIL is not set — no admin account will be created automatically.');
+    return;
+  }
+  if (await findStaffByEmail(email)) return;
+  const pwError = validatePasswordStrength(password);
+  if (pwError) {
+    console.warn(`⚠️  ADMIN_PASSWORD rejected (${pwError}) — admin account not created.`);
+    return;
+  }
+  const name = cleanStr(process.env.ADMIN_NAME, 100) || 'Station Admin';
+  const hash = await hashPassword(password);
+  if (db.isDbConnected()) {
+    try {
+      await db.query(
+        "INSERT INTO staff_accounts (name, email, password, role, status, access_level) VALUES ($1, $2, $3, 'Station Manager', 'approved', 'admin')",
+        [name, email, hash]
+      );
+      console.log(`✅ Created station admin account for ${email}`);
+      return;
+    } catch (err) {
+      console.error('DB error creating admin account:', err.message);
+    }
+  }
+  inMemoryStaffAccounts.push({
+    id: Date.now(), name, email, password: hash, role: 'Station Manager',
+    status: 'approved', access_level: 'admin', created_at: new Date().toISOString(),
+  });
+  console.log(`✅ Created in-memory station admin account for ${email} (lost on restart without a database)`);
+}
+
+db.ready
+  .then(bootstrapAdmin)
+  .catch(err => console.error('Admin bootstrap failed:', err.message))
+  .finally(() => {
+    app.listen(PORT, () => {
+      console.log(`Server listening on port ${PORT}${IS_PROD ? ' (production)' : ''}`);
+    });
+  });
 

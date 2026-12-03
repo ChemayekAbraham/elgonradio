@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { safeUrl } from '../utils/security';
 import { createPortal } from 'react-dom';
 import RichArticleEditor from './RichArticleEditor';
 
@@ -6,7 +7,9 @@ const StudioPortal = ({
   programmesData, 
   teamMembers, 
   newsArticles, 
-  onRefreshData 
+  onRefreshData,
+  currentUser,
+  onLogout
 }) => {
   const [activeTab, setActiveTab] = useState('inbox');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
@@ -598,7 +601,15 @@ const StudioPortal = ({
 
             {/* Mobile drawer footer */}
             <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', fontSize: '0.75rem', color: '#64748b' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {onLogout && (
+              <button
+                onClick={onLogout}
+                style={{ width: '100%', marginBottom: '12px', padding: '9px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: 'transparent', color: '#cbd5e1', fontWeight: '600', fontSize: '0.82rem', cursor: 'pointer' }}
+              >
+                Sign out{currentUser?.name ? ` (${currentUser.name})` : ''}
+              </button>
+            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', boxShadow: '0 0 8px #10b981' }} />
                 <span style={{ color: '#10b981', fontWeight: '700' }}>ON AIR — 95.4 FM</span>
               </div>
@@ -706,6 +717,14 @@ const StudioPortal = ({
 
           {/* Sidebar footer */}
           <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', fontSize: '0.75rem', color: '#64748b' }}>
+            {onLogout && (
+              <button
+                onClick={onLogout}
+                style={{ width: '100%', marginBottom: '12px', padding: '9px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: 'transparent', color: '#cbd5e1', fontWeight: '600', fontSize: '0.82rem', cursor: 'pointer' }}
+              >
+                Sign out{currentUser?.name ? ` (${currentUser.name})` : ''}
+              </button>
+            )}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', boxShadow: '0 0 8px #10b981' }} />
               <span style={{ color: '#10b981', fontWeight: '700' }}>ON AIR — 95.4 FM</span>
@@ -960,7 +979,7 @@ const StudioPortal = ({
                           </div>
                           <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#991b1b' }}>by {sub.artistName || sub.artist_name} · {sub.genre || 'Afrobeats'}</p>
                         </div>
-                        <a href={sub.songUrl || sub.song_url} target="_blank" rel="noopener noreferrer" style={{ padding: '6px 14px', borderRadius: '8px', backgroundColor: '#0f172a', color: '#fff', fontWeight: '800', fontSize: '0.78rem', textDecoration: 'none' }}>▶ Review Track</a>
+                        <a href={safeUrl(sub.songUrl || sub.song_url)} target="_blank" rel="noopener noreferrer" style={{ padding: '6px 14px', borderRadius: '8px', backgroundColor: '#0f172a', color: '#fff', fontWeight: '800', fontSize: '0.78rem', textDecoration: 'none' }}>▶ Review Track</a>
                       </div>
                     ))}
 
@@ -1648,7 +1667,7 @@ const StudioPortal = ({
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <a 
-                      href={sub.songUrl || sub.song_url} 
+                      href={safeUrl(sub.songUrl || sub.song_url)} 
                       target="_blank" 
                       rel="noopener noreferrer"
                       style={{

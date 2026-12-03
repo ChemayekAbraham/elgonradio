@@ -48,36 +48,6 @@ const ContactModal = ({ isOpen, onClose }) => {
 
   return (
     <>
-      {/* Floating envelope trigger button */}
-      <button
-        onClick={isOpen ? onClose : () => isOpen || onClose(true)}
-        aria-label="Open contact form"
-        style={{
-          position: 'fixed',
-          bottom: '24px',
-          left: '24px',
-          backgroundColor: 'var(--color-red)',
-          color: 'var(--color-light)',
-          width: '54px',
-          height: '54px',
-          borderRadius: '50%',
-          border: 'none',
-          fontSize: '1.5rem',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          cursor: 'pointer',
-          boxShadow: '0 6px 16px rgba(230,0,0,0.4)',
-          zIndex: 1050,
-          transition: 'var(--transition)'
-        }}
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-          <polyline points="22,6 12,13 2,6"></polyline>
-        </svg>
-      </button>
-
       {/* Contact Modal Window */}
       {isOpen && (
         <div style={{

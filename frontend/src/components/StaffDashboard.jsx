@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { safeUrl } from '../utils/security';
 import { createPortal } from 'react-dom';
 import WebsiteManagement from './WebsiteManagement';
 import RichArticleEditor from './RichArticleEditor';
 
 const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
-  const isManager = Boolean(
-    staffUser?.role?.toLowerCase().includes('manager') || 
-    staffUser?.role?.toLowerCase().includes('producer') ||
-    staffUser?.email === 'shirley@elgonradio.ug'
-  );
+  // Permissions come from the server-assigned access level, not the job title.
+  // (The server enforces this too; this only controls which menus are shown.)
+  const isManager = staffUser?.accessLevel === 'admin';
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
@@ -545,7 +544,10 @@ const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
                       onError={(e) => {
                         e.target.onerror = null;
                         e.target.style.display = 'none';
-                        e.target.parentElement.innerHTML = `<span style="font-size:2.2rem;font-weight:700;color:#fff;">${staffUser?.name ? staffUser.name.charAt(0).toUpperCase() : 'S'}</span>`;
+                        const initial = document.createElement('span');
+                        initial.style.cssText = 'font-size:2.2rem;font-weight:700;color:#fff;';
+                        initial.textContent = staffUser?.name ? staffUser.name.charAt(0).toUpperCase() : 'S';
+                        e.target.parentElement.replaceChildren(initial);
                       }}
                     />
                   ) : (
@@ -985,7 +987,7 @@ const StaffDashboard = ({ staffUser, onLogout, onRefreshData }) => {
                         <strong style={{ fontSize: '1rem', color: '#0f172a' }}>{sub.songTitle || sub.song_title}</strong> by <span style={{ color: '#e60000', fontWeight: '600' }}>{sub.artistName || sub.artist_name}</span>
                         <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '2px' }}>Genre: {sub.genre || 'Afrobeats'} | Email: {sub.email}</div>
                       </div>
-                      <a href={sub.songUrl || sub.song_url} target="_blank" rel="noopener noreferrer" style={{ backgroundColor: '#0f172a', color: '#fff', padding: '8px 18px', borderRadius: '20px', fontSize: '0.82rem', fontWeight: '600', textDecoration: 'none' }}>Review Track</a>
+                      <a href={safeUrl(sub.songUrl || sub.song_url)} target="_blank" rel="noopener noreferrer" style={{ backgroundColor: '#0f172a', color: '#fff', padding: '8px 18px', borderRadius: '20px', fontSize: '0.82rem', fontWeight: '600', textDecoration: 'none' }}>Review Track</a>
                     </div>
                   ))
                 ) : (

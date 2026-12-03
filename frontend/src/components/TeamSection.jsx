@@ -1,163 +1,62 @@
 import React, { useState } from 'react';
-import { useScrollAnimationAll } from '../hooks/useScrollAnimation';
 
-const TeamSection = ({ teamMembers }) => {
-  const [expandedId, setExpandedId] = useState(null);
-  const cardGridRef = useScrollAnimationAll('.motion-card', 'animate__backInLeft');
+const imageSrc = (member) => {
+  const img = member.image || member.image_url || '';
+  if (!img) return '';
+  return /^https?:\/\//.test(img) ? img : `/${img}`;
+};
 
-  if (!teamMembers) return null;
+const initials = (name = '') =>
+  name.replace(/[^A-Za-z\s]/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'ER';
 
-  const getImageSrc = (member) => {
-    const img = member.image || member.image_url || '';
-    if (!img) return '/background10.jpg';
-    if (img.startsWith('http')) return img;
-    return `/${img}`;
-  };
+const MemberCard = ({ member }) => {
+  const [open, setOpen] = useState(false);
+  const [imgOk, setImgOk] = useState(Boolean(imageSrc(member)));
 
   return (
-    <section id="team" className="fade-in-section" style={{
-      padding: '60px 20px',
-      backgroundColor: 'var(--color-light)',
-      display: 'flex',
-      justifyContent: 'center'
-    }}>
-      <div style={{ maxWidth: '1200px', width: '100%' }}>
+    <article className="team-card">
+      <div className="team-photo">
+        {imgOk ? (
+          <img src={imageSrc(member)} alt={member.name} loading="lazy" onError={() => setImgOk(false)} />
+        ) : (
+          <span className="team-initials" aria-hidden="true">{initials(member.name)}</span>
+        )}
+      </div>
+      <div className="team-body">
+        <h3 className="team-name">{member.name}</h3>
+        <p className="team-role">{member.role}</p>
+        {member.bio && (
+          <>
+            {open && <p className="team-bio">{member.bio}</p>}
+            <button type="button" className="team-bio-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+              {open ? 'Hide bio' : 'Read bio'}
+            </button>
+          </>
+        )}
+      </div>
+    </article>
+  );
+};
 
-        {/* Section header */}
-        <div style={{
-          marginBottom: '40px',
-          backgroundColor: 'var(--color-gray-light)',
-          padding: '24px 32px',
-          borderRadius: 'var(--radius-md)',
-          borderLeft: '5px solid var(--color-red)'
-        }}>
-          <span style={{
-            color: 'var(--color-red)',
-            fontWeight: '600',
-            fontSize: '0.9rem',
-            letterSpacing: '1px',
-            textTransform: 'uppercase'
-          }}>🎙️ MEET THE VOICES</span>
-          <h2 style={{ fontSize: '2.2rem', fontWeight: '700', color: 'var(--color-dark)', margin: '4px 0 6px' }}>
-            Our Dedicated Team &amp; Presenters
-          </h2>
-          <p style={{ color: 'var(--color-gray)', fontSize: '1rem', margin: 0, fontWeight: '400' }}>
-            The passionate personalities bringing you quality broadcasting every day.
-          </p>
+const TeamSection = ({ teamMembers }) => {
+  if (!teamMembers) return null;
+
+  return (
+    <section id="team" className="site-section fade-in-section" style={{ backgroundColor: 'var(--color-light)' }}>
+      <div className="site-container">
+        <div className="section-head">
+          <span className="section-eyebrow">Meet the voices</span>
+          <h2 className="section-title">Our Presenters &amp; Team</h2>
+          <p className="section-lead">The people bringing you news, music and conversation on 95.4 FM every day.</p>
         </div>
 
-        {/* Cards grid */}
-        <div ref={cardGridRef} style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-          gap: '24px',
-          alignItems: 'start',
-        }}>
-          {teamMembers.map((member) => (
-            <div
-              key={member.id}
-              className="motion-card"
-              style={{
-                backgroundColor: 'var(--bg-light)',
-                borderRadius: 'var(--radius-md)',
-                overflow: 'hidden',
-                boxShadow: 'var(--shadow-sm)',
-                transition: 'var(--transition)',
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-            >
-              {/* Photo area */}
-              <div style={{
-                width: '100%',
-                height: '240px',
-                overflow: 'hidden',
-                position: 'relative',
-                backgroundColor: '#1e293b',
-                flexShrink: 0,
-              }}>
-                <img
-                  src={getImageSrc(member)}
-                  alt={member.name}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    objectPosition: 'top center',
-                    display: 'block',
-                  }}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = '/background10.jpg';
-                  }}
-                />
-                <div style={{
-                  position: 'absolute', bottom: 0, left: 0, right: 0,
-                  height: '3px', backgroundColor: 'var(--color-red)',
-                }} />
-              </div>
-
-              {/* Text & button */}
-              <div style={{
-                padding: '20px',
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                minHeight: '140px',
-              }}>
-                <div>
-                  <h3 style={{
-                    fontSize: '1.15rem', fontWeight: '600',
-                    color: 'var(--color-red)', margin: '0 0 4px',
-                    lineHeight: '1.3',
-                  }}>
-                    {member.name}
-                  </h3>
-                  <p style={{
-                    color: 'var(--color-dark)', fontWeight: '400',
-                    fontSize: '0.88rem', margin: '0 0 12px',
-                    lineHeight: '1.4',
-                    minHeight: '2.8em',
-                  }}>
-                    {member.role}
-                  </p>
-
-                  {expandedId === member.id && member.bio && (
-                    <p style={{
-                      color: 'var(--color-gray)', fontSize: '0.85rem',
-                      lineHeight: '1.55', marginTop: '10px', fontWeight: '400'
-                    }}>
-                      {member.bio}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => setExpandedId(expandedId === member.id ? null : member.id)}
-                  className="motion-button"
-                  style={{
-                    marginTop: '16px',
-                    backgroundColor: 'var(--color-red)',
-                    color: 'var(--color-light)',
-                    border: 'none',
-                    borderRadius: '20px',
-                    padding: '8px 20px',
-                    fontSize: '0.85rem',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    alignSelf: 'flex-start',
-                    boxShadow: '0 2px 8px rgba(230,0,0,0.2)',
-                    transition: 'var(--transition)',
-                  }}
-                >
-                  {expandedId === member.id ? 'Hide Bio' : 'Read Bio'}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
+        {teamMembers.length === 0 ? (
+          <p style={{ textAlign: 'center', color: 'var(--color-gray)' }}>Team profiles are coming soon.</p>
+        ) : (
+          <div className="team-grid">
+            {teamMembers.map((member) => <MemberCard key={member.id} member={member} />)}
+          </div>
+        )}
       </div>
     </section>
   );

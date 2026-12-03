@@ -68,9 +68,9 @@ const LivePlayer = () => {
     <div id="listen-section" style={{
       backgroundColor: 'var(--color-dark)',
       color: 'var(--color-light)',
-      padding: '60px 20px',
+      padding: 'clamp(36px, 8vw, 64px) 16px',
       textAlign: 'center',
-      minHeight: '80vh',
+      minHeight: 'calc(100vh - var(--header-h))',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
@@ -94,18 +94,17 @@ const LivePlayer = () => {
         .eq-bar:nth-child(5){animation:eqBar5 0.6s ease-in-out infinite}
       `}</style>
 
-      <h2 style={{ fontSize: '2.4rem', fontWeight: '700', marginBottom: '10px', color: 'var(--color-light)' }}>
-        📻 LISTEN LIVE
-      </h2>
-      <p style={{ color: 'var(--color-gray)', marginBottom: '30px', fontSize: '1.1rem', fontWeight: '400' }}>
-        Broadcasting Crystal Clear Sound across the Elgon Region on 95.4 FM
-      </p>
+      <div className="section-head" style={{ marginBottom: 28 }}>
+        <span className="section-eyebrow" style={{ color: '#ff6b6b' }}>95.4 FM · Online</span>
+        <h2 className="section-title" style={{ color: '#fff' }}>Listen Live</h2>
+        <p className="section-lead" style={{ color: '#94a3b8' }}>Tune in from anywhere — the same broadcast you hear across the Elgon region on 95.4 FM.</p>
+      </div>
 
       <div className="motion-card fade-in-section" style={{
         backgroundColor: 'var(--color-light)',
         color: 'var(--color-dark)',
         borderRadius: 'var(--radius-lg)',
-        padding: '40px 30px',
+        padding: 'clamp(24px, 6vw, 40px) clamp(18px, 5vw, 30px)',
         maxWidth: '480px',
         width: '100%',
         boxShadow: '0 15px 30px rgba(0,0,0,0.4)',
@@ -136,7 +135,7 @@ const LivePlayer = () => {
               backgroundColor: isLive ? '#fff' : '#94a3b8',
               display: 'inline-block',
             }} />
-            {statusLoading ? 'CHECKING…' : isLive ? '🔴 ON AIR NOW' : 'OFFLINE'}
+            {statusLoading ? 'CHECKING…' : isLive ? 'ON AIR NOW' : 'OFFLINE'}
           </div>
 
           {isLive && (
@@ -149,7 +148,7 @@ const LivePlayer = () => {
               fontSize: '0.8rem',
               fontWeight: '500',
             }}>
-              👥 {listeners.toLocaleString()} listener{listeners !== 1 ? 's' : ''}
+              {listeners.toLocaleString()} listener{listeners !== 1 ? 's' : ''}
             </div>
           )}
         </div>

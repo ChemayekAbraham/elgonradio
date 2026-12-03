@@ -43,28 +43,17 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
   };
 
   return (
-    <section id="feedback" style={{
-      padding: '60px 20px',
-      backgroundColor: 'var(--bg-light)',
-      display: 'flex',
-      justifyContent: 'center'
-    }}>
-      <div style={{ maxWidth: '1100px', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <span style={{ color: 'var(--color-red)', fontWeight: '600', fontSize: '0.9rem', letterSpacing: '1px', textTransform: 'uppercase' }}>
-            💬 LISTENER VOICE
-          </span>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: '700', color: 'var(--color-dark)', margin: '8px 0' }}>
-            We Value Your Feedback
-          </h2>
-          <p style={{ color: 'var(--color-gray)', fontSize: '1.1rem', fontWeight: '400' }}>
-            Connecting with our community across Kapchorwa and the entire Elgon region.
-          </p>
+    <section id="feedback" className="site-section" style={{ backgroundColor: 'var(--bg-light)' }}>
+      <div className="site-container" style={{ maxWidth: '1100px' }}>
+        <div className="section-head">
+          <span className="section-eyebrow">Listener voice</span>
+          <h2 className="section-title">We Value Your Feedback</h2>
+          <p className="section-lead">Tell us what you love, what you’d change, or a shout-out for your favourite show.</p>
         </div>
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))',
           gap: '30px',
           alignItems: 'start'
         }}>
@@ -72,7 +61,7 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
           <div style={{
             backgroundColor: 'var(--color-light)',
             borderRadius: 'var(--radius-md)',
-            padding: '30px',
+            padding: 'clamp(20px, 5vw, 30px)',
             boxShadow: 'var(--shadow-sm)'
           }}>
             <h3 style={{ fontSize: '1.4rem', fontWeight: '600', color: 'var(--color-dark)', marginBottom: '20px' }}>
@@ -177,7 +166,7 @@ const FeedbackSection = ({ testimonials, onFeedbackSubmitted }) => {
                   transition: 'var(--transition)'
                 }}
               >
-                {submitting ? 'Submitting...' : '💬 Submit Feedback'}
+                {submitting ? 'Sending…' : 'Send feedback'}
               </button>
             </form>
           </div>

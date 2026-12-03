@@ -33,6 +33,8 @@ DJ PC (BUTT / Mixxx)
 
 ```bash
 cd streaming-service/
+cp .env.example .env        # then set strong, unique passwords
+./generate-config.sh        # writes icecast/icecast.xml (git-ignored — never commit it)
 docker compose up -d
 ```
 

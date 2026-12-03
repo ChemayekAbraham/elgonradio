@@ -14,19 +14,36 @@ The backend is fully configured to connect to PostgreSQL with assigned ports:
 - **Backend Express API Port**: `5000` (`http://localhost:5000`)
 - **PostgreSQL Database Port**: `5432` (`localhost:5432`)
 - **Database Name**: `elgon_radio`
-- **Default Connection String**: `postgresql://postgres:postgres@localhost:5432/elgon_radio`
 
-### Database Credentials (`backend/.env`)
+### Backend configuration (`backend/.env`)
 
-```env
-PORT=5000
-PGHOST=localhost
-PGPORT=5432
-PGUSER=postgres
-PGPASSWORD=postgres
-PGDATABASE=elgon_radio
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/elgon_radio
-```
+Copy `backend/.env.example` to `backend/.env` and fill it in. Never commit `.env`.
+
+| Variable | Purpose |
+| :--- | :--- |
+| `DATABASE_URL` | PostgreSQL connection (use a dedicated user and strong password) |
+| `JWT_SECRET` | **Required in production.** Random 32+ character secret for staff sessions |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Creates the first station admin on startup if that email doesn't exist |
+| `CORS_ORIGINS` | Comma-separated list of site origins allowed to call the API |
+| `SMTP_*` | Mail server used to send staff MFA codes (**required in production**) |
+| `TRUST_PROXY` | Set to `1` when running behind a reverse proxy |
+
+---
+
+## 🔐 Security Model
+
+- **Staff login**: email + password (bcrypt-hashed) → 6-digit code emailed to the staff member → session in an `httpOnly`, `SameSite=Strict` cookie (8 h).
+  In development without SMTP the code is printed to the **backend console** only.
+- **Access levels**: `staff` (content: news, programmes, team, CMS, uploads) and `admin` (also staff approvals, contact inbox, music submissions, Studio Admin Portal).
+  New registrations are `pending` + `staff`; an admin approves them. An admin can promote someone with
+  `PUT /api/admin/verify-staff/:id` `{ "status": "approved", "accessLevel": "admin" }`.
+- **Every write/admin endpoint is checked on the server**; the account is re-checked on each request, so suspending someone takes effect immediately.
+- **Rate limits** on login/MFA/registration and on public forms; MFA codes lock after 5 wrong tries.
+- **Uploads**: images (and audio/video for articles) only, verified by file content, with server-chosen file names.
+- **Article HTML** is sanitized on save (server) and on display (DOMPurify).
+- **Production hosting**: serve the frontend over HTTPS and add these response headers at your web host/proxy:
+  `Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; media-src 'self' http: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-src https://www.youtube.com https://player.vimeo.com; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`
+  and `X-Content-Type-Options: nosniff`.
 
 ### Initializing Tables & Seeding Data
 Run the automated schema creation (`schema.sql`) and seed script (`seed.sql`):
